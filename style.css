@@ -184,14 +184,23 @@ table {
 
 /* Match Agent Hub's compact ghost controls in the desktop header. */
 @media (min-width: 1024px) {
+  /* Mintlify nests links and appearance in separate wrappers. Treat their
+     shared parent as one control group; remove inherited space-x margins. */
+  #navbar div:has(> nav[aria-label="Main"]):has(#theme-preference-menu-trigger),
+  #navbar nav[aria-label="Main"] > ul {
+    gap: 4px;
+    align-items: center;
+  }
+
+  #navbar div:has(> nav[aria-label="Main"]):has(#theme-preference-menu-trigger) > *,
+  #navbar nav[aria-label="Main"] > ul > .navbar-link {
+    margin-inline: 0;
+  }
+
   .navbar-link {
     display: flex;
     align-items: center;
     gap: 4px;
-  }
-
-  .navbar-link + .navbar-link {
-    margin-inline-start: 4px;
   }
 
   .navbar-link > a,
