@@ -1,2 +1,4 @@
 # Internal design and implementation artifacts
+node_modules/
+.mintlify/
 docs/superpowers/
