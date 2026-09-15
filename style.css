@@ -42,6 +42,11 @@ body {
   border-color: var(--zerone-border);
 }
 
+#navbar .nav-logo {
+  height: 36px;
+  width: auto;
+}
+
 #page-title {
   color: var(--zerone-text);
   font-weight: 600;
