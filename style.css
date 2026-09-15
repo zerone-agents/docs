@@ -47,6 +47,11 @@ body {
   width: auto;
 }
 
+#navbar-transition {
+  border-bottom-width: 0.5px;
+  border-bottom-color: color-mix(in srgb, var(--zerone-border) 60%, transparent);
+}
+
 /* Full-width divider between branding and product navigation. */
 #navbar:has(.nav-tabs)::after {
   content: '';
