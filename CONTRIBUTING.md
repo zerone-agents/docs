@@ -1,0 +1,45 @@
+# Contributing to Zerone Documentation
+
+Thank you for improving Zerone's documentation. This repository publishes the unified site for Agent Hub, Agent Runtime, and Agent SDK.
+
+## Before you start
+
+1. Find or create a GitHub Issue that defines the outcome and acceptance criteria.
+2. Read [`docs/agents/coding-standards.md`](docs/agents/coding-standards.md).
+3. Verify technical claims against the current product repository.
+4. Keep internal design material outside public Mintlify navigation.
+
+## Make a change
+
+- Write first-release documentation in Simplified Chinese.
+- Use English lowercase kebab-case for paths.
+- Add every public page to the appropriate product navigation.
+- Keep examples runnable and use clearly fake credentials and domains.
+- Add links to the relevant Zerone source repository where they help readers verify implementation details.
+
+Repository scripts are the source of truth for setup, preview, formatting, and validation commands. Once the Mintlify project scaffold is present, use the scripts declared by the repository rather than undocumented global commands.
+
+## Validate
+
+Run every relevant repository validation script. Check substantive content against its source repository. Visually review layout-affecting changes on desktop and mobile in light and dark themes.
+
+A pull request is ready when:
+
+- Mintlify configuration and MDX validation pass.
+- Internal links and anchors resolve.
+- Every changed navigation entry resolves to substantive content.
+- Commands and API paths match the current product implementation.
+- No internal plans, secrets, private endpoints, or local absolute paths are published.
+
+## Commits and pull requests
+
+Use Conventional Commits, for example:
+
+```text
+docs(runtime): explain SSE cancellation
+feat(site): add product navigation tabs
+fix(hub): correct deployment command
+```
+
+Keep commits focused. In the pull request, link the governing Issue, summarize reader-visible changes, and list the validation performed. Include screenshots for visual or navigation changes.
+
