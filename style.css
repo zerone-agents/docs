@@ -189,6 +189,13 @@ table {
 
 /* Match Agent Hub's compact ghost controls in the desktop header. */
 @media (min-width: 1024px) {
+  /* Align header branding and product tabs with the sidebar item boundary.
+     Mintlify's header inset is 48px; its sidebar item inset is 32px. */
+  #navbar a:has(> .nav-logo),
+  #navbar .nav-tabs {
+    margin-inline-start: -16px;
+  }
+
   /* Mintlify nests links and appearance in separate wrappers. Treat their
      shared parent as one control group; remove inherited space-x margins. */
   #navbar div:has(> nav[aria-label="Main"]):has(#theme-preference-menu-trigger),
