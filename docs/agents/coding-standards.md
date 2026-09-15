@@ -31,7 +31,12 @@ When the active product tab or page context already identifies the subject, omit
 the repeated product name from sidebar labels, page titles, and section headings.
 Use “产品介绍”, “快速开始”, “配置”, and “架构” within a product section. Apply this
 rule consistently across products and new pages. Keep names when distinguishing
-another product or a domain object (for example, “与 Agent SDK 集成” or “管理 Agent”).
+another product or a domain object (for example, “SDK 集成” or “管理 Agent”).
+
+Use one topic per navigation item and page. Split independent concepts such as
+Tool and Skill, Agent and Query, or Skill and Subagent into separate pages.
+Avoid “X 与 Y” combined titles; use a precise umbrella title only when the content
+is one cohesive topic, such as “响应模式” or “Run 生命周期”.
 
 ## MDX pages
 

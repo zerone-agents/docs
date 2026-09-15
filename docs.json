@@ -16,6 +16,11 @@
     "color": { "light": "#f3f1ed", "dark": "#1b1917" }
   },
   "favicon": "/images/favicon.svg",
+  "redirects": [
+    { "source": "/hub/tools-and-skills", "destination": "/hub/tools" },
+    { "source": "/sdk/agents-and-query", "destination": "/sdk/agents" },
+    { "source": "/sdk/skills-and-subagents", "destination": "/sdk/skills" }
+  ],
   "navbar": {
     "links": [
       {
@@ -45,8 +50,8 @@
         "tab": "Agent Hub",
         "groups": [
           { "group": "开始", "pages": ["hub/introduction", "hub/quickstart"] },
-          { "group": "核心能力", "pages": ["hub/agents", "hub/tools-and-skills", "hub/providers"] },
-          { "group": "运维与部署", "pages": ["hub/deployment", "hub/configuration", "hub/security"] },
+          { "group": "核心能力", "pages": ["hub/agents", "hub/tools", "hub/skills", "hub/providers"] },
+          { "group": "运维", "pages": ["hub/deployment", "hub/configuration", "hub/security"] },
           { "group": "深入了解", "pages": ["hub/data-model", "hub/api-reference", "hub/development"] }
         ]
       },
@@ -54,7 +59,7 @@
         "tab": "Runtime",
         "groups": [
           { "group": "开始", "pages": ["runtime/introduction", "runtime/quickstart"] },
-          { "group": "配置与运行", "pages": ["runtime/configuration", "runtime/runs", "runtime/sessions", "runtime/run-lifecycle"] },
+          { "group": "运行指南", "pages": ["runtime/configuration", "runtime/runs", "runtime/sessions", "runtime/run-lifecycle"] },
           { "group": "HTTP API", "pages": ["runtime/endpoints/runs", "runtime/endpoints/agents", "runtime/endpoints/files"] },
           { "group": "集成", "pages": ["runtime/sdk-integration"] },
           { "group": "深入了解", "pages": ["runtime/api-reference", "runtime/compliance"] }
@@ -64,7 +69,7 @@
         "tab": "SDK",
         "groups": [
           { "group": "开始", "pages": ["sdk/introduction", "sdk/quickstart"] },
-          { "group": "核心概念", "pages": ["sdk/agents-and-query", "sdk/providers", "sdk/tools", "sdk/skills-and-subagents", "sdk/sessions"] },
+          { "group": "核心概念", "pages": ["sdk/agents", "sdk/query", "sdk/providers", "sdk/tools", "sdk/skills", "sdk/subagents", "sdk/sessions"] },
           { "group": "使用指南", "pages": ["sdk/streaming", "sdk/examples"] },
           { "group": "Reference", "pages": ["sdk/api-reference", "sdk/architecture"] }
         ]
