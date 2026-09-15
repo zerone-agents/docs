@@ -10,14 +10,26 @@
   "colors": {
     "primary": "#d96f4f",
     "light": "#d96f4f",
-    "dark": "#d96f4f"
+    "dark": "#e68a6b"
+  },
+  "background": {
+    "color": { "light": "#f3f1ed", "dark": "#1b1917" }
+  },
+  "icons": {
+    "library": "lucide"
   },
   "favicon": "/images/favicon.svg",
   "navbar": {
     "links": [
       {
         "label": "GitHub",
-        "href": "https://github.com/zerone-agents"
+        "href": "https://github.com/zerone-agents",
+        "icon": "github"
+      },
+      {
+        "label": "官方网站",
+        "href": "https://www.zerone.run/",
+        "icon": "globe"
       }
     ]
   },

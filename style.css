@@ -1,5 +1,27 @@
 :root {
+  /* Agent Hub: frontend/src/styles/tokens.css, Terracotta theme. */
   --zerone-accent: #d96f4f;
+  --zerone-background: #f3f1ed;
+  --zerone-surface: #fbfaf8;
+  --zerone-text: #211f1d;
+  --zerone-muted: #6f6963;
+  --zerone-border: #dcd7d0;
+  --zerone-hover: #ebe7e1;
+  --zerone-selected: #f0dfd7;
+  --zerone-radius-sm: 8px;
+  --zerone-radius: 12px;
+  --zerone-font: ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji';
+}
+
+.dark {
+  --zerone-accent: #e68a6b;
+  --zerone-background: #1b1917;
+  --zerone-surface: #24211e;
+  --zerone-text: #f2eee9;
+  --zerone-muted: #b9b1aa;
+  --zerone-border: #49423c;
+  --zerone-hover: #302c28;
+  --zerone-selected: #49342b;
 }
 
 html {
@@ -8,6 +30,90 @@ html {
 
 body {
   text-rendering: optimizeLegibility;
+  font-family: var(--zerone-font);
+  color: var(--zerone-text);
+  background-color: var(--zerone-background);
+  -webkit-font-smoothing: antialiased;
+}
+
+#navbar,
+#navbar-transition {
+  background-color: var(--zerone-background);
+  border-color: var(--zerone-border);
+}
+
+#page-title {
+  color: var(--zerone-text);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+#content {
+  color: var(--zerone-text);
+  line-height: 1.8;
+}
+
+#content :is(h2, h3) {
+  color: var(--zerone-text);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+#header p,
+#table-of-contents {
+  color: var(--zerone-muted);
+}
+
+#search-bar-entry {
+  background: var(--zerone-surface);
+  border: 1px solid var(--zerone-border);
+  border-radius: var(--zerone-radius-sm);
+  box-shadow: none;
+}
+
+#sidebar a {
+  border-radius: var(--zerone-radius-sm);
+}
+
+#content .card {
+  background: var(--zerone-surface);
+  border: 1px solid var(--zerone-border);
+  border-radius: var(--zerone-radius);
+  box-shadow: none;
+  transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+
+#content .card:hover {
+  background: var(--zerone-hover);
+  border-color: var(--zerone-accent);
+}
+
+#content .card:active {
+  transform: translateY(1px);
+}
+
+.zerone-product-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-block: 24px 32px;
+}
+
+.zerone-product-grid > :first-child {
+  grid-column: 1 / -1;
+}
+
+.zerone-product-grid .card {
+  margin: 0;
+}
+
+@media (max-width: 640px) {
+  .zerone-product-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 pre,
@@ -21,8 +127,67 @@ table {
   outline-offset: 3px;
 }
 
+/* Match Agent Hub's compact ghost controls in the desktop header. */
+@media (min-width: 1024px) {
+  .navbar-link {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .navbar-link + .navbar-link {
+    margin-inline-start: 4px;
+  }
+
+  .navbar-link > a,
+  #theme-preference-menu-trigger {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid transparent;
+    border-radius: var(--zerone-radius-sm);
+    background: transparent;
+    color: var(--zerone-muted);
+    transition:
+      color 160ms ease,
+      background 160ms ease,
+      border-color 160ms ease,
+      transform 160ms ease;
+  }
+
+  .navbar-link > a {
+    font-size: 0;
+  }
+
+  .navbar-link > a svg,
+  #theme-preference-menu-trigger svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .navbar-link > a:hover,
+  #theme-preference-menu-trigger:hover {
+    color: var(--zerone-accent);
+    background: var(--zerone-selected);
+    border-color: var(--zerone-border);
+  }
+
+  .navbar-link > a:active,
+  #theme-preference-menu-trigger:active {
+    transform: translateY(1px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+  #content .card,
+  .navbar-link > a,
+  #theme-preference-menu-trigger {
+    transition: none;
   }
 }

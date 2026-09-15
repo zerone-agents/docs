@@ -3,12 +3,10 @@ title: "Zerone Agent 平台"
 description: "选择 Agent Hub、Agent Runtime 或 Agent SDK，开始构建、运行和管理 AI Agent。"
 ---
 
-# 用一套清晰的路径构建、运行和管理 Agent
-
 Zerone 将 Agent 的**构建**、**执行**和**治理**拆成三个可独立使用、也能组合工作的产品。你可以从最贴近当前任务的入口开始。
 
-<CardGroup cols={3}>
-  <Card title="Agent Hub" icon="sliders" href="/hub/introduction">
+<div className="zerone-product-grid">
+  <Card title="Agent Hub" icon="settings-2" href="/hub/introduction">
     在统一控制台配置、部署、治理和管理 Agent。
   </Card>
   <Card title="Agent Runtime" icon="server" href="/runtime/introduction">
@@ -17,7 +15,7 @@ Zerone 将 Agent 的**构建**、**执行**和**治理**拆成三个可独立使
   <Card title="Agent SDK" icon="code" href="/sdk/introduction">
     在 Node.js 应用进程内构建并嵌入完整 Agent loop。
   </Card>
-</CardGroup>
+</div>
 
 ## 三个产品如何配合
 
@@ -34,7 +32,7 @@ flowchart LR
 
 ## 选择你的起点
 
-<CardGroup cols={3}>
+<CardGroup cols={1}>
   <Card title="管理并部署 Agent" href="/hub/quickstart">启动 Agent Hub</Card>
   <Card title="通过 HTTP/SSE 运行" href="/runtime/quickstart">启动 Runtime</Card>
   <Card title="嵌入 Node.js 应用" href="/sdk/quickstart">安装 SDK</Card>
