@@ -1,0 +1,20 @@
+{
+  "sources": [
+    {
+      "repository": "zerone-agents/agent-hub",
+      "commit": "d41f580414f2fca364c234661e2298b602e509cb",
+      "verifiedAt": "2026-09-15"
+    },
+    {
+      "repository": "zerone-agents/agent-runtime",
+      "commit": "0e09d79cd935325e27644586ac13aafcbf2eeab1",
+      "tag": "runtime-v1.3.3",
+      "verifiedAt": "2026-09-15"
+    },
+    {
+      "repository": "zerone-agents/agent-sdk",
+      "commit": "41c4016be1d420a1563321473c7e2e9408ab0ab4",
+      "verifiedAt": "2026-09-15"
+    }
+  ]
+}

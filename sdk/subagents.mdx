@@ -1,0 +1,18 @@
+---
+title: "Subagent"
+description: "委派任务并显式隔离子 Agent 的能力。"
+---
+
+# 委派任务
+
+Subagent 通过 Task 或 MultiTask 接收委派。SDK 3.0 将每个 Agent 的能力显式隔离：子 Agent 不会自动继承父 Agent 的自定义 Tool、连接 Tool 或 Skill。
+
+## 能力边界
+
+- Runtime-global：Provider、模型、凭据、cwd、环境变量和共享服务。
+- Agent-local：prompt、最大轮次、连接 Tool、自定义 Tool、Skill 和工具 allow/deny list。
+- 委派深度固定为 1；派生 subagent 不再获得 Task 与 MultiTask。
+
+<Note>委派前应明确配置子 Agent 的任务和可用能力，避免依赖父 Agent 的隐式配置。</Note>
+
+[查看 SDK 3.0 能力模型](https://github.com/zerone-agents/agent-sdk/blob/41c4016be1d420a1563321473c7e2e9408ab0ab4/docs/api.md#subagent-capability-isolation-30)

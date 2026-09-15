@@ -1,0 +1,9 @@
+Skill 采用 Anthropic 发起并发布为开放标准的 **Agent Skills** 格式，用来封装特定任务的指令、脚本和资源。其背景见 [Anthropic 的 Agent Skills 介绍](https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills)，格式定义以 [Agent Skills 官方规范](https://agentskills.io/specification)为准。
+
+一个 Skill 是一个目录，入口为 `SKILL.md`：
+
+- YAML frontmatter 必须包含 `name` 和 `description`，说明名称、用途和使用时机。
+- Markdown 正文描述执行步骤、注意事项和示例。
+- 可选的 `scripts/`、`references/`、`assets/` 存放脚本、参考资料和模板等资源。
+
+标准采用渐进式加载：先识别元数据，激活时读取指令，需要时再读取附属资源。Skill 不只是 prompt 模板，也不等同于可调用的 Tool；执行其中的操作仍需要宿主提供相应工具和权限。

@@ -1,0 +1,21 @@
+---
+title: "Provider"
+description: "配置 Anthropic、OpenAI-compatible 或自定义模型服务。"
+---
+
+# 配置 Provider
+
+SDK 内建 Anthropic Messages 与 OpenAI Completions 两类 Provider，并可根据模型名自动判断常见 OpenAI-compatible 模型。
+
+```bash
+export ZERONE_AGENT_API_TYPE=openai-completions
+export ZERONE_AGENT_API_KEY="your-provider-key"
+export ZERONE_AGENT_BASE_URL="https://api.openai.com/v1"
+export ZERONE_AGENT_MODEL="gpt-4o"
+```
+
+也可以在 `createAgent()` 中传入 `apiType`、`apiKey`、`baseURL` 和 `model`。代码选项优先适合单实例配置；环境变量适合部署注入。
+
+自定义 Provider 需要实现 `LLMProvider` 接口。代理、企业网关或兼容端点上线前，应验证流式事件、Tool call、错误码和 token 用量字段，而不仅是普通文本响应。
+
+[查看 Provider 源参考](https://github.com/zerone-agents/agent-sdk/blob/41c4016be1d420a1563321473c7e2e9408ab0ab4/docs/api.md#provider-configuration)

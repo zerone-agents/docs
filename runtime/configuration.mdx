@@ -1,0 +1,34 @@
+---
+title: "配置"
+description: "使用 YAML、TypeScript 和环境变量配置 Runtime。"
+---
+
+# 配置
+
+Runtime 默认读取 `agents.yaml`，也支持 `agent.config.ts`。YAML 适合部署生成与静态配置；TypeScript 适合需要代码组合的场景。
+
+```yaml
+agents:
+  - id: researcher
+    name: Research Assistant
+    model: claude-sonnet-4-6
+    systemPromptFile: ./prompts/researcher.md
+    maxTurns: 10
+    maxSessionTurns: 50
+    allowedTools: [WebFetch, WebSearch, Read]
+```
+
+`systemPrompt` 与 `systemPromptFile` 互斥。相对文件路径以配置目录为基准。
+
+## 常用字段
+
+| 字段 | 默认值 | 说明 |
+| --- | --- | --- |
+| `model` | `claude-sonnet-4-6` | 模型 ID |
+| `maxTurns` | `10` | 单次 Agent loop 最大轮数 |
+| `allowedTools` | 全部 | 工具白名单 |
+| `disallowedTools` | 无 | 工具黑名单 |
+| `permissionMode` | `default` | 权限策略 |
+| `mcpServers` | 无 | MCP server 配置 |
+
+完整字段见[源配置文档](https://github.com/zerone-agents/agent-runtime/blob/0e09d79cd935325e27644586ac13aafcbf2eeab1/docs/configuration.md)。

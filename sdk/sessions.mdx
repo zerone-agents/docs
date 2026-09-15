@@ -1,0 +1,24 @@
+---
+title: "Sessions"
+description: "持久化、恢复、分叉和压缩 Agent 会话。"
+---
+
+# 管理 Session
+
+Agent 默认持久化 Session。创建时传入 `sessionId` 可指定 ID，使用 `resume` 恢复已有会话，或使用 `continue: true` 继续最近一次会话。
+
+## 常用操作
+
+| API | 用途 |
+| --- | --- |
+| `listSessions()` | 列出持久化 Session |
+| `forkSession(id)` | 从已有 Session 分叉 |
+| `agent.clear()` | 重置当前会话 |
+| `agent.getMessageHistory()` | 读取压缩后的有效历史 |
+| `agent.getMessageLog()` | 读取追加式审计事件 |
+
+上下文增长时可以使用 `agent.compact()`。默认保留最近 4 个用户查询，其中最近 2 个查询保留完整 Tool result；通过 `protectedQueries` 和 `toolProtectedQueries` 调整。
+
+跨请求并发访问同一 Session 时，宿主应用负责加锁。
+
+[查看 Session API](https://github.com/zerone-agents/agent-sdk/blob/41c4016be1d420a1563321473c7e2e9408ab0ab4/docs/api.md#agent-methods)

@@ -1,0 +1,23 @@
+---
+title: "Files API"
+description: "安全列出和读取 Runtime 工作目录中的文件。"
+---
+
+# Files API
+
+Files API 浏览 Runtime 当前工作目录中的文件，不是任意主机文件访问接口。
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| `GET` | `/v1/files` | 列出目录；支持 `path`、`recursive`、`depth` |
+| `GET` | `/v1/files/content?path=<relative-path>` | 下载文件内容 |
+| `HEAD` | `/v1/files/content?path=<relative-path>` | 只读取文件元信息 |
+
+```bash
+curl "http://localhost:3000/v1/files?path=src&recursive=true&depth=2" \
+  -H "x-api-key: your-runtime-api-key"
+```
+
+路径必须位于配置的工作目录内。部署时应以最小文件权限运行容器，并避免把凭据挂载进 Agent 可浏览目录。
+
+[查看 Files API 源文档](https://github.com/zerone-agents/agent-runtime/blob/0e09d79cd935325e27644586ac13aafcbf2eeab1/docs/api/files.md)

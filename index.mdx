@@ -1,0 +1,41 @@
+---
+title: "Zerone Agent 平台"
+description: "选择 Agent Hub、Agent Runtime 或 Agent SDK，开始构建、运行和管理 AI Agent。"
+---
+
+Zerone 将 Agent 的**构建**、**执行**和**治理**拆成三个可独立使用、也能组合工作的产品。你可以从最贴近当前任务的入口开始。
+
+<div className="zerone-product-grid">
+  <Card title="Agent Hub" icon="/images/icons/sliders-horizontal.svg" href="/hub/introduction">
+    在统一控制台配置、部署、治理和管理 Agent。
+  </Card>
+  <Card title="Agent Runtime" icon="/images/icons/hard-drives.svg" href="/runtime/introduction">
+    把 Agent 定义发布为 HTTP、SSE 和 JSON 接口。
+  </Card>
+  <Card title="Agent SDK" icon="/images/icons/code.svg" href="/sdk/introduction">
+    在 Node.js 应用进程内构建并嵌入完整 Agent loop。
+  </Card>
+</div>
+
+## 三个产品如何配合
+
+```mermaid
+flowchart LR
+  Hub[Agent Hub\n控制平面] -->|部署定义| Runtime[Agent Runtime\n服务执行层]
+  SDK[Agent SDK\n进程内构建层] --> Runtime
+  Runtime -->|HTTP / SSE / JSON| App[你的应用与客户端]
+```
+
+- **Agent Hub** 管理 Agent、Tool、Skill、Provider 与部署配置。
+- **Agent Runtime** 加载 YAML 或 TypeScript 定义，对外提供统一运行接口。
+- **Agent SDK** 提供 Agent、Query、Tool、Provider、Session 等进程内能力，也是 Runtime 的执行基础。
+
+## 选择你的起点
+
+<CardGroup cols={1}>
+  <Card title="管理并部署 Agent" href="/hub/quickstart">启动 Agent Hub</Card>
+  <Card title="通过 HTTP/SSE 运行" href="/runtime/quickstart">启动 Runtime</Card>
+  <Card title="嵌入 Node.js 应用" href="/sdk/quickstart">安装 SDK</Card>
+</CardGroup>
+
+所有项目均在 [Zerone GitHub 组织](https://github.com/zerone-agents)维护。

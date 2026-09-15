@@ -1,0 +1,23 @@
+---
+title: "数据模型"
+description: "理解 Agent、能力资源、租户和会话之间的关系。"
+---
+
+# 数据模型
+
+Hub 的核心领域包括 Agent、Tool、MCP server、Skill、Provider、Scene、Knowledge、Chat 与 Audit。
+
+## 关系概览
+
+- Agent 关联 Provider，并可绑定多个 Tool、Skill、MCP server 和 subagent。
+- Scene 把 Agent 与预设 prompt 组合成面向用户的入口。
+- Cloud Session 包含按顺序保存的消息；会话先按租户隔离，再按用户权限过滤。
+- AIGC 配置按租户保存，不从其他租户或共享默认值回退。
+
+## 多租户
+
+Casdoor 模式使用组织名作为 `tenant_id`；builtin 模式固定为 `default`。共享种子行使用空字符串哨兵，只读地暴露给所有租户。普通业务写入必须由服务端显式写入请求租户。
+
+跨表变更应通过迁移完成，并在升级前备份数据库。
+
+[查看数据模型源文档](https://github.com/zerone-agents/agent-hub/blob/d41f580414f2fca364c234661e2298b602e509cb/docs/data-model.md)

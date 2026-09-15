@@ -27,9 +27,20 @@ Every public page must be reachable through `docs.json` navigation or an intenti
 
 Prefer task-oriented headings and direct explanations. Reference pages should be precise; marketing claims require evidence and do not substitute for behavior descriptions.
 
+When the active product tab or page context already identifies the subject, omit
+the repeated product name from sidebar labels, page titles, and section headings.
+Use “产品介绍”, “快速开始”, “配置”, and “架构” within a product section. Apply this
+rule consistently across products and new pages. Keep names when distinguishing
+another product or a domain object (for example, “SDK 集成” or “管理 Agent”).
+
+Use one topic per navigation item and page. Split independent concepts such as
+Tool and Skill, Agent and Query, or Skill and Subagent into separate pages.
+Avoid “X 与 Y” combined titles; use a precise umbrella title only when the content
+is one cohesive topic, such as “响应模式” or “Run 生命周期”.
+
 ## MDX pages
 
-Every navigated MDX page must have valid frontmatter with a unique `title` and a useful `description`. Add other metadata only when the page behavior requires it.
+Every navigated MDX page must have valid frontmatter with a clear `title` and a useful `description`. Titles may repeat across product sections when their context distinguishes them; routes must remain unique. Add other metadata only when the page behavior requires it.
 
 Structure pages so readers can act:
 
@@ -114,4 +125,3 @@ A review must report:
 - Accessibility, security, responsive-layout, or public-boundary regressions.
 
 Tooling-enforced formatting noise is not a manual review finding. Prefer findings that change correctness, maintainability, safety, or reader outcomes.
-
