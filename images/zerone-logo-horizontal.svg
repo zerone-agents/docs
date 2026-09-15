@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="200" viewBox="0 0 560 200" role="img" aria-labelledby="title desc">
+  <title id="title">Zerone</title>
+  <desc id="desc">Zerone horizontal brand lockup</desc>
+
+  <g transform="translate(32 32) scale(2.125)">
+    <rect x="3" y="3" width="58" height="58" rx="17" fill="#D96F4F"/>
+    <rect x="3.75" y="3.75" width="56.5" height="56.5" rx="16.25" fill="none" stroke="#B9573B" stroke-width="1.5"/>
+    <polygon points="14,30 18,26 31,39 27,43" fill="#FFF9F5"/>
+    <polygon points="27,39 31,43 51,23 47,19" fill="#FFF9F5"/>
+    <circle cx="16" cy="28" r="5" fill="#FFF9F5"/>
+    <circle cx="29" cy="41" r="5" fill="#FFF9F5"/>
+    <circle cx="49" cy="21" r="5" fill="#FFF9F5"/>
+    <circle cx="16" cy="28" r="2" fill="#D96F4F"/>
+    <circle cx="29" cy="41" r="2" fill="#D96F4F"/>
+    <circle cx="49" cy="21" r="2" fill="#D96F4F"/>
+  </g>
+
+  <text
+    x="190"
+    y="139"
+    fill="#211F1D"
+    font-family="'Avenir Next', Avenir, sans-serif"
+    font-size="106"
+    font-weight="500"
+    letter-spacing="-2.5"
+  >Zerone</text>
+</svg>

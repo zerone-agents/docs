@@ -3,10 +3,14 @@
   "theme": "mint",
   "name": "Zerone Docs",
   "description": "Zerone Agent Hub、Agent Runtime 与 Agent SDK 的统一文档",
+  "logo": {
+    "light": "/images/zerone-logo-horizontal.svg",
+    "dark": "/images/favicon.svg"
+  },
   "colors": {
-    "primary": "#ef4f3f",
-    "light": "#f25d4d",
-    "dark": "#ff7668"
+    "primary": "#d96f4f",
+    "light": "#d96f4f",
+    "dark": "#d96f4f"
   },
   "favicon": "/images/favicon.svg",
   "navbar": {
