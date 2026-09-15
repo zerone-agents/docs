@@ -1,0 +1,27 @@
+---
+title: "Agent 与 Query"
+description: "选择可复用 Agent、流式 Query 和阻塞 Prompt。"
+---
+
+# Agent 与 Query
+
+`createAgent()` 创建可复用、可保存 Session 的 Agent。`agent.query()` 返回异步事件流，`agent.prompt()` 等待任务完成并返回聚合结果。
+
+```typescript
+import { createAgent } from "@zerone-agent/agent-sdk";
+
+const agent = createAgent({
+  agent: {
+    prompt: "You are a precise coding assistant.",
+    maxTurns: 8,
+  },
+});
+
+const result = await agent.prompt("解释这个项目的入口。" );
+console.log(result.text, result.num_turns);
+await agent.close();
+```
+
+使用 `prompt()` 完成一次性后台任务；需要实时显示 token、Tool 调用和状态时使用 `query()`。Agent 使用完后调用 `close()`，让 MCP 连接和 Session 正常收尾。
+
+[查看 SDK API 源文档](https://github.com/zerone-agents/agent-sdk/blob/41c4016be1d420a1563321473c7e2e9408ab0ab4/docs/api.md)

@@ -1,0 +1,23 @@
+---
+title: "Agent Hub 安全"
+description: "保护 Agent Hub 凭据、角色与运行接口。"
+---
+
+# 建立生产安全边界
+
+Hub 同时持有模型凭据、部署配置和会话数据，应按控制平面保护。
+
+## 必做项
+
+- 只通过 HTTPS 暴露服务。
+- 显式限制 CORS 来源。
+- 使用高熵 JWT、Ops 和 Chat Push 密钥，并定期轮换。
+- 数据库、对象存储与 Runtime 置于受控网络。
+- 按最小权限分配 `admin`、`maintainer` 和 `member`。
+- 不在日志、Issue 或 Agent prompt 中输出密钥。
+
+`member` 对管理数据主要是只读；AIGC 密钥、Runtime 文件内容、写操作和部署控制仍由服务端拒绝。Casdoor 模式下，组织是租户边界，但 Hub 本地成员表才是角色真实来源。
+
+<Warning>前端按钮是否显示不能替代服务端鉴权。任何新接口都必须在后端中间件中声明权限。</Warning>
+
+[查看安全源文档](https://github.com/zerone-agents/agent-hub/blob/d41f580414f2fca364c234661e2298b602e509cb/docs/security.md)

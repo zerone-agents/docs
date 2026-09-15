@@ -1,0 +1,28 @@
+---
+title: "流式响应"
+description: "消费 agent.query() 的异步事件流并处理中断。"
+---
+
+# 消费流式事件
+
+`agent.query()` 返回 `AsyncGenerator<SDKMessage>`，事件按产生顺序到达。应用可以逐步显示 assistant 内容、Tool 调用、结果与最终状态。
+
+```typescript
+import { createAgent } from "@zerone-agent/agent-sdk";
+
+const agent = createAgent();
+
+for await (const event of agent.query("写一首关于 TypeScript 的俳句")) {
+  if (event.type === "assistant") {
+    for (const block of event.message.content) {
+      if ("text" in block) process.stdout.write(block.text);
+    }
+  }
+}
+
+await agent.close();
+```
+
+需要取消当前查询时调用 `agent.interrupt()`，或在创建时传入 `AbortController`。消费端应处理非文本 block，不要假设每个 assistant 事件都包含字符串。
+
+[查看流式示例](https://github.com/zerone-agents/agent-sdk/blob/41c4016be1d420a1563321473c7e2e9408ab0ab4/docs/getting-started.md)

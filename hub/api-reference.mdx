@@ -1,0 +1,21 @@
+---
+title: "Agent Hub API Reference"
+description: "Agent Hub 管理、认证与聊天接口的入口说明。"
+---
+
+# API Reference
+
+Hub HTTP 接口主要位于 `/api/v1`。认证模式决定登录流程，但业务接口仍由 Hub 的角色中间件授权。
+
+## 接口区域
+
+| 区域 | 用途 | 访问边界 |
+| --- | --- | --- |
+| `/api/v1/admin/*` | Agent、Tool、Skill、Provider 和部署管理 | 按角色区分读写 |
+| `/api/v1/cli/*` | CLI token 与身份 | `admin`、`maintainer` |
+| `/api/v1/chat/*` | 聊天与会话 | 登录用户或受控回传密钥 |
+| `/api/v1/ops/*` | 多组织 OAuth client 运维 | 仅设置 `OPS_API_KEY` 后挂载 |
+
+Ops API 默认不挂载，未配置时返回 404。外部自动化应先确认部署采用的认证模式，并保存最小权限 token。
+
+具体方法、请求体和状态码以[源 API 参考](https://github.com/zerone-agents/agent-hub/blob/d41f580414f2fca364c234661e2298b602e509cb/docs/api-reference.md)及记录的源码提交为准。

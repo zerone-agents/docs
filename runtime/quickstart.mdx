@@ -1,0 +1,41 @@
+---
+title: "Agent Runtime 快速开始"
+description: "创建 agents.yaml 并启动本地 Runtime。"
+---
+
+# 启动第一个 Runtime
+
+需要 Node.js 22 或更高版本。克隆源码并安装依赖：
+
+```bash
+git clone https://github.com/zerone-agents/agent-runtime.git
+cd agent-runtime
+npm install
+```
+
+创建 `agents.yaml`：
+
+```yaml
+agents:
+  - id: assistant
+    model: claude-sonnet-4-6
+    systemPrompt: You are a helpful assistant.
+    maxTurns: 10
+```
+
+启动服务：
+
+```bash
+npm start
+```
+
+发送阻塞请求：
+
+```bash
+curl -X POST http://localhost:3000/v1/agents/assistant/runs \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{"message":"Hello"}'
+```
+
+生产环境请先阅读 [配置](/runtime/configuration) 与 [Run 生命周期](/runtime/run-lifecycle)。

@@ -1,0 +1,22 @@
+---
+title: "Session"
+description: "使用 Runtime Session 保持多轮 Agent 上下文。"
+---
+
+# 管理 Session
+
+Session 是一组连续交互的会话上下文。调用方在后续请求中复用 Session 标识，Runtime 就能把已有消息交给 Agent SDK 继续处理。
+
+## 接口
+
+| 方法 | 路径 | 用途 |
+| --- | --- | --- |
+| `GET` | `/v1/sessions` | 列出会话 |
+| `GET` | `/v1/sessions/:id` | 获取会话及消息 |
+| `DELETE` | `/v1/sessions/:id` | 删除会话 |
+
+会话与 Run 不相同：Session 保存多轮上下文，Run 表示一次正在执行或已结束的传输。取消 Run 不等于删除 Session。
+
+<Note>Runtime 的 Session 适合交互上下文；需要长期审计、检索或跨服务编排时，应由 Hub 或你的持久化层保存业务记录。</Note>
+
+[查看 Session 路由源码](https://github.com/zerone-agents/agent-runtime/blob/0e09d79cd935325e27644586ac13aafcbf2eeab1/src/router/session.ts)

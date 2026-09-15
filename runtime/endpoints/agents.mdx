@@ -1,0 +1,24 @@
+---
+title: "Agent API"
+description: "列出 Runtime Agent 并读取可用能力。"
+---
+
+# Agent API
+
+## 列出 Agent
+
+`GET /v1/agents` 返回当前 Runtime 已注册的 Agent。调用方应使用返回的稳定 ID 构造 run 路径，而不是依赖显示名称。
+
+## 获取详情
+
+`GET /v1/agents/:id` 返回 Agent 的公开配置与可用能力，包括实际加载的 `availableSkills`。Skill 在 Runtime 启动时扫描一次，文件系统发生变化后需要重启才能反映到详情接口。
+
+若启用 API key，所有 `/v1/*` 请求都要携带：
+
+```http
+x-api-key: your-runtime-api-key
+```
+
+`GET /health` 不需要认证，可用于容器探针。
+
+[查看 Agent API 源文档](https://github.com/zerone-agents/agent-runtime/blob/0e09d79cd935325e27644586ac13aafcbf2eeab1/docs/api/agent-detail.md)

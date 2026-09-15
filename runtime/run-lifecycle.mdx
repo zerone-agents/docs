@@ -1,0 +1,25 @@
+---
+title: "Run 生命周期与取消"
+description: "识别 runId、取消执行并处理断连与终态。"
+---
+
+# 管理 Run 生命周期
+
+每次执行获得一个 `runId`。要显式取消仍在运行的请求：
+
+```http
+POST /v1/runs/:runId/cancel
+```
+
+| 场景 | 状态码 | 状态 |
+| --- | --- | --- |
+| 已触发取消 | `202` | `cancelling` |
+| 重复取消 | `202` | `cancelling` 或 `cancelled` |
+| 已完成或失败 | `409` | `completed` 或 `failed` |
+| 未知或已过期 | `404` | Run not found |
+
+终态缓存保留 5 分钟。SSE 被取消时依次发送 `cancelled` 与 `done` 事件。客户端断开 SSE 连接也会中止底层执行，原因标记为 `disconnect`。
+
+Runtime 不提供持久 Run 历史、自动重试、事件回放或 GET 状态端点。进程关停排空由外部编排器调用 `RunRegistry.closeAll()`；Runtime 自身不安装信号处理器。
+
+[查看生命周期源说明](https://github.com/zerone-agents/agent-runtime/blob/0e09d79cd935325e27644586ac13aafcbf2eeab1/README.zh-CN.md#run-生命周期与取消)

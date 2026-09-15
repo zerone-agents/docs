@@ -1,0 +1,31 @@
+---
+title: "Tools"
+description: "使用内建 Tool 并通过 Zod 定义自定义能力。"
+---
+
+# 为 Agent 提供 Tool
+
+Tool 是模型可以调用的函数。SDK 提供文件 I/O、搜索、Bash、Web、Skill 和委派等内建能力；自定义 Tool 可使用 `tool()` 的 Zod schema 或底层 `defineTool()`。
+
+```typescript
+import { z } from "zod";
+import { createSdkMcpServer, query, tool } from "@zerone-agent/agent-sdk";
+
+const weather = tool(
+  "get_weather",
+  "Get the temperature for a city",
+  { city: z.string() },
+  async ({ city }) => ({ content: [{ type: "text", text: `${city}: 22°C` }] }),
+);
+
+const server = createSdkMcpServer({ name: "weather", tools: [weather] });
+
+for await (const event of query({
+  prompt: "查询东京天气",
+  options: { mcpServers: { weather: server } },
+})) console.log(event.type);
+```
+
+Tool schema 应尽量窄，并用权限模式或 `canUseTool` 审批有副作用的调用。
+
+[查看内建 Tool 清单](https://github.com/zerone-agents/agent-sdk/blob/41c4016be1d420a1563321473c7e2e9408ab0ab4/docs/tools.md)

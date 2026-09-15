@@ -1,0 +1,33 @@
+---
+title: "Agent Hub 配置"
+description: "Agent Hub 核心环境变量与认证模式参考。"
+---
+
+# 配置 Agent Hub
+
+Hub 使用 Viper 加载配置，环境变量优先级最高。
+
+## 服务与数据库
+
+| 变量 | 默认值 | 说明 |
+| --- | --- | --- |
+| `SERVER_HOST` | `0.0.0.0` | 监听地址 |
+| `SERVER_PORT` | `8081` | 后端监听端口 |
+| `SERVER_CORS_ORIGINS` | 允许全部 | 逗号分隔的 CORS allowlist |
+| `DATABASE_URL` | 无 | 必填的 MySQL DSN |
+| `DATABASE_MAX_IDLE` | `10` | 最大空闲连接数 |
+| `DATABASE_MAX_OPEN` | `100` | 最大打开连接数 |
+
+## 认证
+
+`AUTH_MODE=builtin` 使用内置用户名密码系统；`AUTH_MODE=casdoor` 把身份认证交给 Casdoor。角色始终由 Hub 本地维护。
+
+| 变量 | 说明 |
+| --- | --- |
+| `AUTH_JWT_SECRET` | builtin 模式 JWT 签名密钥；多副本必须显式共享 |
+| `CASDOOR_ENDPOINT` | Casdoor 服务地址 |
+| `CASDOOR_CLIENT_ID` | OAuth Client ID |
+| `CASDOOR_CLIENT_SECRET` | OAuth Client Secret |
+| `CASDOOR_CERTIFICATE` | JWT 验签证书 |
+
+完整变量、升级和多租户说明见[源配置文档](https://github.com/zerone-agents/agent-hub/blob/d41f580414f2fca364c234661e2298b602e509cb/docs/configuration.md)。

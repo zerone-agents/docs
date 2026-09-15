@@ -1,0 +1,29 @@
+---
+title: "示例"
+description: "按任务选择 Agent SDK 示例并在本地运行。"
+---
+
+# 从示例开始
+
+SDK 仓库的 `examples/` 按基础查询、多轮会话、Tool、Skill、MCP、subagent、权限和 UI 集成组织。
+
+克隆仓库并安装依赖后，可直接运行一个示例：
+
+```bash
+git clone https://github.com/zerone-agents/agent-sdk.git
+cd agent-sdk
+npm install
+npx tsx examples/basic/01-simple-query.ts
+```
+
+运行前设置所选 Provider 的 API key。涉及文件或 Bash 的示例应在临时工作目录运行，并先检查权限配置。
+
+## 推荐路径
+
+1. 简单 blocking query。
+2. Streaming 事件消费。
+3. 自定义 Tool。
+4. Session 恢复。
+5. Skill 与 subagent 能力隔离。
+
+[浏览完整示例索引](https://github.com/zerone-agents/agent-sdk/blob/41c4016be1d420a1563321473c7e2e9408ab0ab4/docs/examples.md)

@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Zerone">
+  <rect width="64" height="64" rx="14" fill="#111111"/>
+  <path d="M16 17h34L29 47h21" fill="none" stroke="#ff6657" stroke-width="8" stroke-linecap="square" stroke-linejoin="miter"/>
+</svg>

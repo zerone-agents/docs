@@ -1,0 +1,32 @@
+---
+title: "Agent SDK API Reference"
+description: "Agent SDK 顶层函数、Agent 方法与关键选项速查。"
+---
+
+# API Reference
+
+## 顶层函数
+
+| 函数 | 用途 |
+| --- | --- |
+| `query({ prompt, options })` | 一次性流式查询 |
+| `createAgent(options)` | 创建可复用 Agent |
+| `tool(name, description, schema, handler)` | 创建 Zod Tool |
+| `defineTool(config)` | 创建底层 Tool |
+| `createSdkMcpServer(config)` | 组合进程内 MCP Tool |
+| `registerSkill(definition)` | 注册 Skill |
+| `listSessions()` | 列出 Session |
+| `forkSession(id)` | 分叉 Session |
+
+## Agent 方法
+
+| 方法 | 用途 |
+| --- | --- |
+| `agent.query(prompt)` | 返回事件流 |
+| `agent.prompt(text)` | 返回聚合结果 |
+| `agent.interrupt()` | 中断当前查询 |
+| `agent.compact()` | 压缩历史 |
+| `agent.setModel(model)` | 切换模型 |
+| `agent.close()` | 关闭连接并保存 Session |
+
+完整类型、选项和迁移说明见[源 API 文档](https://github.com/zerone-agents/agent-sdk/blob/41c4016be1d420a1563321473c7e2e9408ab0ab4/docs/api.md)。

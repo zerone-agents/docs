@@ -1,0 +1,20 @@
+---
+title: "Provider 配置"
+description: "集中配置模型供应商、端点和凭据。"
+---
+
+# 配置 Provider
+
+Provider 描述模型服务的类型、端点、模型和凭据。Hub 内置 Anthropic、OpenAI、GLM、Kimi 与 Bailian 等预设，也支持兼容端点。
+
+## 凭据处理
+
+Provider API key 属于敏感数据。Hub 使用 AES-GCM 加密锁定的 key；只有 `admin` 与 `maintainer` 可以读取敏感配置。生产环境应从 secret manager 注入加密密钥，不要提交到仓库。
+
+## 租户语义
+
+内置 Provider 可以作为共享只读种子数据。租户编辑共享 Provider 时，Hub 会按 copy-on-write 创建租户自己的记录，不会修改全局种子。
+
+配置后，在 Agent 中选择 Provider 与模型，再进行一次最小连接验证。连接失败时依次检查端点、认证、模型 ID 和网络出口。
+
+[查看 Agent Hub 配置参考](https://github.com/zerone-agents/agent-hub/blob/d41f580414f2fca364c234661e2298b602e509cb/docs/configuration.md)

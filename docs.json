@@ -1,0 +1,64 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "theme": "mint",
+  "name": "Zerone Docs",
+  "description": "Zerone Agent Hub、Agent Runtime 与 Agent SDK 的统一文档",
+  "colors": {
+    "primary": "#ef4f3f",
+    "light": "#f25d4d",
+    "dark": "#ff7668"
+  },
+  "favicon": "/images/favicon.svg",
+  "navbar": {
+    "links": [
+      {
+        "label": "GitHub",
+        "href": "https://github.com/zerone-agents"
+      }
+    ]
+  },
+  "footer": {
+    "socials": {
+      "github": "https://github.com/zerone-agents"
+    }
+  },
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "首页",
+        "pages": ["index"]
+      },
+      {
+        "tab": "Agent Hub",
+        "groups": [
+          { "group": "开始", "pages": ["hub/introduction", "hub/quickstart"] },
+          { "group": "核心能力", "pages": ["hub/agents", "hub/tools-and-skills", "hub/providers"] },
+          { "group": "运维与部署", "pages": ["hub/deployment", "hub/configuration", "hub/security"] },
+          { "group": "深入了解", "pages": ["hub/data-model", "hub/api-reference", "hub/development"] }
+        ]
+      },
+      {
+        "tab": "Runtime",
+        "groups": [
+          { "group": "开始", "pages": ["runtime/introduction", "runtime/quickstart"] },
+          { "group": "配置与运行", "pages": ["runtime/configuration", "runtime/runs", "runtime/sessions", "runtime/run-lifecycle"] },
+          { "group": "HTTP API", "pages": ["runtime/endpoints/runs", "runtime/endpoints/agents", "runtime/endpoints/files"] },
+          { "group": "集成", "pages": ["runtime/sdk-integration"] },
+          { "group": "深入了解", "pages": ["runtime/api-reference", "runtime/compliance"] }
+        ]
+      },
+      {
+        "tab": "SDK",
+        "groups": [
+          { "group": "开始", "pages": ["sdk/introduction", "sdk/quickstart"] },
+          { "group": "核心概念", "pages": ["sdk/agents-and-query", "sdk/providers", "sdk/tools", "sdk/skills-and-subagents", "sdk/sessions"] },
+          { "group": "使用指南", "pages": ["sdk/streaming", "sdk/examples"] },
+          { "group": "Reference", "pages": ["sdk/api-reference", "sdk/architecture"] }
+        ]
+      }
+    ]
+  },
+  "styling": {
+    "rounded": "default"
+  }
+}

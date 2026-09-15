@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 
 const projectRoot = resolve(fileURLToPath(new URL('..', import.meta.url)))
 const requiredTabs = ['首页', 'Agent Hub', 'Runtime', 'SDK']
-const requiredIgnoredPaths = ['AGENTS.md', 'docs/agents/**', 'docs/superpowers/**']
+const requiredIgnoredPaths = ['AGENTS.md', 'README.md', 'docs/agents/**', 'docs/superpowers/**']
 const requiredSources = [
   'zerone-agents/agent-hub',
   'zerone-agents/agent-runtime',
@@ -18,7 +18,7 @@ const ignoredDirectories = new Set([
   'node_modules',
   'snippets',
 ])
-const ignoredFiles = new Set(['AGENTS.md', 'CONTRIBUTING.md'])
+const ignoredFiles = new Set(['AGENTS.md', 'CONTRIBUTING.md', 'README.md'])
 
 function fail(message) {
   console.error(`navigation validation failed: ${message}`)
