@@ -47,6 +47,21 @@ body {
   width: auto;
 }
 
+/* Full-width divider between branding and product navigation. */
+#navbar:has(.nav-tabs)::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: 63px;
+  height: 1px;
+  background: var(--zerone-border);
+  pointer-events: none;
+}
+
+#navbar div:has(> div > a > .nav-logo) {
+  border-bottom-color: transparent;
+}
+
 #page-title {
   color: var(--zerone-text);
   font-weight: 600;
