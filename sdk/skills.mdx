@@ -1,11 +1,19 @@
 ---
 title: "Skill"
-description: "注册和加载可复用的 prompt 能力。"
+description: "了解 Agent Skills 标准，以及 SDK 的加载、注册和能力配置。"
 ---
 
-## 注册 Skill
+import SkillStandard from '/snippets/skill-standard.mdx';
 
-Skill 是可复用 prompt 能力。SDK 不附带内建 Skill；你可以用 `registerSkill()` 注册，或从 `.agents/skills/<name>/SKILL.md` 加载。
+## 标准格式
+
+<SkillStandard />
+
+## 加载方式
+
+SDK 不附带内建 Skill；可以从 `.agents/skills/<name>/SKILL.md` 加载文件系统 Skill，也可以通过 `registerSkill()` 注册程序化定义。后者是 SDK 的扩展接口，不是 Agent Skills 标准要求的交付格式。
+
+标准的可选字段能否生效取决于宿主实现；不要把格式中的工具声明视为运行时权限授权。
 
 ## 配置可用性
 
