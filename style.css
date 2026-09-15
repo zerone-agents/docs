@@ -127,6 +127,61 @@ table {
   outline-offset: 3px;
 }
 
+/* Phosphor regular SVGs from Agent Hub. Masks inherit control color. */
+.navbar-link > a:has(img[src="/images/icons/github-logo.svg"]) { --zerone-icon: url('/images/icons/github-logo.svg'); }
+.navbar-link > a:has(img[src="/images/icons/globe.svg"]) { --zerone-icon: url('/images/icons/globe.svg'); }
+[data-component-part="card-icon"]:has(img[src="/images/icons/sliders-horizontal.svg"]) { --zerone-icon: url('/images/icons/sliders-horizontal.svg'); }
+[data-component-part="card-icon"]:has(img[src="/images/icons/hard-drives.svg"]) { --zerone-icon: url('/images/icons/hard-drives.svg'); }
+[data-component-part="card-icon"]:has(img[src="/images/icons/code.svg"]) { --zerone-icon: url('/images/icons/code.svg'); }
+
+.navbar-link > a:has(img[src^="/images/icons/"])::before {
+  content: '';
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  background-color: currentColor;
+  mask: var(--zerone-icon) center / contain no-repeat;
+}
+
+.navbar-link img[src^="/images/icons/"] {
+  display: none;
+}
+
+[data-component-part="card-icon"]:has(img[src^="/images/icons/"]) {
+  color: var(--zerone-accent);
+  background-color: currentColor;
+  mask: var(--zerone-icon) center / contain no-repeat;
+}
+
+[data-component-part="card-icon"] img[src^="/images/icons/"] {
+  visibility: hidden;
+}
+
+[data-theme-preference-icon="system"] { --zerone-icon: url('/images/icons/desktop.svg'); }
+[data-theme-preference-icon="light"] { --zerone-icon: url('/images/icons/sun.svg'); }
+[data-theme-preference-icon="dark"] { --zerone-icon: url('/images/icons/moon.svg'); }
+
+#theme-preference-menu-trigger [data-theme-preference-icon] svg,
+#search-bar-entry svg,
+#search-bar-entry-mobile svg {
+  width: 18px;
+  height: 18px;
+  color: inherit;
+  background-color: currentColor;
+  mask: var(--zerone-icon) center / contain no-repeat;
+}
+
+#search-bar-entry svg,
+#search-bar-entry-mobile svg {
+  --zerone-icon: url('/images/icons/magnifying-glass.svg');
+}
+
+#theme-preference-menu-trigger [data-theme-preference-icon] svg > *,
+#search-bar-entry svg > *,
+#search-bar-entry-mobile svg > * {
+  visibility: hidden;
+}
+
 /* Match Agent Hub's compact ghost controls in the desktop header. */
 @media (min-width: 1024px) {
   .navbar-link {

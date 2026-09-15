@@ -15,21 +15,18 @@
   "background": {
     "color": { "light": "#f3f1ed", "dark": "#1b1917" }
   },
-  "icons": {
-    "library": "lucide"
-  },
   "favicon": "/images/favicon.svg",
   "navbar": {
     "links": [
       {
         "label": "GitHub",
         "href": "https://github.com/zerone-agents",
-        "icon": "github"
+        "icon": "/images/icons/github-logo.svg"
       },
       {
         "label": "官方网站",
         "href": "https://www.zerone.run/",
-        "icon": "globe"
+        "icon": "/images/icons/globe.svg"
       }
     ]
   },
