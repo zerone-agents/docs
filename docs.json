@@ -2,7 +2,7 @@
   "$schema": "https://mintlify.com/docs.json",
   "theme": "mint",
   "name": "Zerone Docs",
-  "description": "Zerone Agent Hub、Agent Runtime 与 Agent SDK 的统一文档",
+  "description": "Zerone App、Agent Hub、Agent Runtime 和 Agent SDK 的统一文档",
   "logo": {
     "light": "/images/zerone-logo-horizontal.svg",
     "dark": "/images/favicon.svg"
@@ -44,7 +44,21 @@
     "tabs": [
       {
         "tab": "首页",
-        "pages": ["index"]
+        "groups": [
+          { "group": "认识 Zerone", "pages": ["index", "guides/choosing", "guides/overview"] },
+          { "group": "开始使用", "pages": ["guides/desktop", "guides/team-platform", "guides/integration"] },
+          { "group": "应用场景", "pages": ["guides/documents", "guides/data-analysis", "guides/content-creation", "guides/remote-work", "guides/automation"] }
+        ]
+      },
+      {
+        "tab": "Zerone App",
+        "groups": [
+          { "group": "开始", "pages": ["app/introduction", "app/quickstart", "app/installation"] },
+          { "group": "使用指南", "pages": ["app/chat", "app/agents", "app/workspaces", "app/models"] },
+          { "group": "扩展能力", "pages": ["app/skills", "app/mcp", "app/cli-tools", "app/lark-cli"] },
+          { "group": "自动化", "pages": ["app/scheduled-tasks", "app/channels", "app/feishu"] },
+          { "group": "深入了解", "pages": ["app/capabilities", "app/use-cases", "app/changelog"] }
+        ]
       },
       {
         "tab": "Agent Hub",

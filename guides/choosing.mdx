@@ -1,0 +1,27 @@
+---
+title: "如何选择"
+description: "按使用方式选择桌面助手、管理平台、服务接口或 SDK。"
+---
+
+先判断你想直接完成任务，还是把 Agent 能力提供给别人。无需一次部署全部产品。
+
+## 找到最短路径
+
+| 你的目标 | 从哪里开始 | 需要准备什么 |
+| --- | --- | --- |
+| 在自己的电脑上处理文件、文档和日常任务 | [Zerone App](/guides/desktop) | 安装应用、连接模型、准备工作区 |
+| 集中配置 Agent 并管理团队使用 | [Agent Hub](/guides/team-platform) | 管理环境、模型凭据、执行环境 |
+| 让网页或其他服务通过 HTTP 调用 Agent | [Agent Runtime](/runtime/quickstart) | 可运行的 Agent 定义和服务环境 |
+| 在 Node.js 程序中直接控制 Agent 执行 | [Agent SDK](/sdk/quickstart) | Node.js 项目和模型凭据 |
+
+## Runtime 还是 SDK
+
+需要跨语言调用、独立部署或流式 HTTP 接口时，优先考虑 Runtime。需要在 Node.js 进程里编排工具和处理执行事件时，直接使用 SDK。
+
+两者不是能力等级的区别，而是集成边界不同。具体路径见[集成到应用](/guides/integration)。
+
+## 先从一个任务验证
+
+选择一项输入明确、结果容易检查的任务，例如整理一份会议记录。确认模型、工具和权限都满足需求后，再考虑批量执行或团队部署。
+
+App 可以作为独立的桌面入口使用，不需要为了第一次对话先搭建 Hub。四个产品的关系见[产品如何配合](/guides/overview)。

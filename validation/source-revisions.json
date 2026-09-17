@@ -1,6 +1,11 @@
 {
   "sources": [
     {
+      "repository": "zerone-agents/zerone-app",
+      "commit": "7280932c2ae812608c2565aa51c7b8ebfc1d33ef",
+      "verifiedAt": "2026-09-16"
+    },
+    {
       "repository": "zerone-agents/agent-hub",
       "commit": "d41f580414f2fca364c234661e2298b602e509cb",
       "verifiedAt": "2026-09-15"

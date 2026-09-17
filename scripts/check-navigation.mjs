@@ -3,9 +3,10 @@ import { extname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const projectRoot = resolve(fileURLToPath(new URL('..', import.meta.url)))
-const requiredTabs = ['首页', 'Agent Hub', 'Runtime', 'SDK']
+const requiredTabs = ['首页', 'Zerone App', 'Agent Hub', 'Runtime', 'SDK']
 const requiredIgnoredPaths = ['AGENTS.md', 'README.md', 'docs/agents/**', 'docs/superpowers/**']
 const requiredSources = [
+  'zerone-agents/zerone-app',
   'zerone-agents/agent-hub',
   'zerone-agents/agent-runtime',
   'zerone-agents/agent-sdk',

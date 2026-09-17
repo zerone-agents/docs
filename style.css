@@ -127,10 +127,6 @@ body {
   margin-block: 24px 32px;
 }
 
-.zerone-product-grid > :first-child {
-  grid-column: 1 / -1;
-}
-
 .zerone-product-grid .card {
   margin: 0;
 }
@@ -158,6 +154,7 @@ table {
 [data-component-part="card-icon"]:has(img[src="/images/icons/sliders-horizontal.svg"]) { --zerone-icon: url('/images/icons/sliders-horizontal.svg'); }
 [data-component-part="card-icon"]:has(img[src="/images/icons/hard-drives.svg"]) { --zerone-icon: url('/images/icons/hard-drives.svg'); }
 [data-component-part="card-icon"]:has(img[src="/images/icons/code.svg"]) { --zerone-icon: url('/images/icons/code.svg'); }
+[data-component-part="card-icon"]:has(img[src="/images/icons/desktop.svg"]) { --zerone-icon: url('/images/icons/desktop.svg'); }
 
 .navbar-link > a:has(img[src^="/images/icons/"])::before {
   content: '';

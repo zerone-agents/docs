@@ -1,0 +1,102 @@
+{
+  "export": {
+    "name": "Zerone+产品手册+5a1b1c4f.zip",
+    "sha256": "fc12ee06d1f217ff974376e1c27fc83b73bef8e29c11dc4936129688b8327381",
+    "receivedAt": "2026-09-16"
+  },
+  "pages": [
+    {
+      "source": "Zerone+产品手册+5a1b1c4f-d049-4538-88f4-ca05fe2d43c4/产品优势+d96b5d08-ae6c-4263-ab51-8080c050fe15.md",
+      "route": "/app/capabilities"
+    },
+    {
+      "source": "Zerone+产品手册+5a1b1c4f-d049-4538-88f4-ca05fe2d43c4/产品概述+7e6cacb5-95ac-4405-9684-13d16efe10cd.md",
+      "route": "/app/introduction"
+    },
+    {
+      "source": "Zerone+产品手册+5a1b1c4f-d049-4538-88f4-ca05fe2d43c4/应用场景+e9417275-67ee-4959-b0af-61c716873033.md",
+      "route": "/app/use-cases"
+    },
+    {
+      "source": "Zerone+产品手册+5a1b1c4f-d049-4538-88f4-ca05fe2d43c4/操作指南+013ef9f5-c814-4f97-98e9-f520763cf792/CLI+工具+bc3e68a2-824c-4491-923f-18d636e4cb4c/飞书+CLI+27c31393-516e-4806-a69e-d3cc23999099.md",
+      "route": "/app/lark-cli"
+    },
+    {
+      "source": "Zerone+产品手册+5a1b1c4f-d049-4538-88f4-ca05fe2d43c4/操作指南+013ef9f5-c814-4f97-98e9-f520763cf792/CLI+工具+bc3e68a2-824c-4491-923f-18d636e4cb4c.md",
+      "route": "/app/cli-tools"
+    },
+    {
+      "source": "Zerone+产品手册+5a1b1c4f-d049-4538-88f4-ca05fe2d43c4/操作指南+013ef9f5-c814-4f97-98e9-f520763cf792/MCP+5643c4a0-513a-40a0-aab8-cbdc0510bb3f.md",
+      "route": "/app/mcp"
+    },
+    {
+      "source": "Zerone+产品手册+5a1b1c4f-d049-4538-88f4-ca05fe2d43c4/操作指南+013ef9f5-c814-4f97-98e9-f520763cf792/安装+80352e02-1c06-4e46-8cf8-97b7984ecc13.md",
+      "route": "/app/installation"
+    },
+    {
+      "source": "Zerone+产品手册+5a1b1c4f-d049-4538-88f4-ca05fe2d43c4/操作指南+013ef9f5-c814-4f97-98e9-f520763cf792/定时任务+b19e228b-8a5c-4871-9a01-211ab1c0ebde.md",
+      "route": "/app/scheduled-tasks"
+    },
+    {
+      "source": "Zerone+产品手册+5a1b1c4f-d049-4538-88f4-ca05fe2d43c4/操作指南+013ef9f5-c814-4f97-98e9-f520763cf792/对话+dedeaa0c-9a86-4b0f-9c6e-1aa6ee1a8a3e.md",
+      "route": "/app/chat"
+    },
+    {
+      "source": "Zerone+产品手册+5a1b1c4f-d049-4538-88f4-ca05fe2d43c4/操作指南+013ef9f5-c814-4f97-98e9-f520763cf792/工作区+fb8e167a-1941-48d5-afd0-a60da388bc99.md",
+      "route": "/app/workspaces"
+    },
+    {
+      "source": "Zerone+产品手册+5a1b1c4f-d049-4538-88f4-ca05fe2d43c4/操作指南+013ef9f5-c814-4f97-98e9-f520763cf792/快速开始+3fd385dd-b0da-44bd-98fe-77322a44877a.md",
+      "route": "/app/quickstart"
+    },
+    {
+      "source": "Zerone+产品手册+5a1b1c4f-d049-4538-88f4-ca05fe2d43c4/操作指南+013ef9f5-c814-4f97-98e9-f520763cf792/技能+74c53b7e-d728-4b9e-b14d-5955c48e1dca.md",
+      "route": "/app/skills"
+    },
+    {
+      "source": "Zerone+产品手册+5a1b1c4f-d049-4538-88f4-ca05fe2d43c4/操作指南+013ef9f5-c814-4f97-98e9-f520763cf792/智能体+d4015ea7-4eb8-4e80-b367-56d37b5358c1.md",
+      "route": "/app/agents"
+    },
+    {
+      "source": "Zerone+产品手册+5a1b1c4f-d049-4538-88f4-ca05fe2d43c4/操作指南+013ef9f5-c814-4f97-98e9-f520763cf792/模型及服务商+b4cfc368-f74c-4a2a-989e-b80842dff9c6.md",
+      "route": "/app/models"
+    },
+    {
+      "source": "Zerone+产品手册+5a1b1c4f-d049-4538-88f4-ca05fe2d43c4/操作指南+013ef9f5-c814-4f97-98e9-f520763cf792/消息渠道（Beta）+0386fd05-4b31-4aa7-bfbb-05cbbbd1f8f2.md",
+      "route": "/app/channels"
+    },
+    {
+      "source": "Zerone+产品手册+5a1b1c4f-d049-4538-88f4-ca05fe2d43c4/版本更新+0530a40c-264e-480f-8ffc-3f3aadd1e822.md",
+      "route": "/app/changelog"
+    }
+  ],
+  "adjustments": [
+    "目录页映射到产品 Tab 和侧边栏分组，不额外发布空目录。",
+    "模型页包含服务商连接与配置，导航仅保留模型。",
+    "飞书接入原页为空；/app/feishu 根据 zerone-app 内置设置指南补齐。",
+    "18 张源图中迁入 16 张；飞书 CLI 第 1、4 张含授权码和登录链接，不进入仓库。",
+    "去除图像 alt 中的飞书临时下载 URL；迁入图片字节保持不变。",
+    "保留历史版本记录，删除末尾重复的 V2.0.0 条目。",
+    "Skills 全局和项目目录更新为 .agents/skills；产品管理目录仍为 ~/.zerone/skills。",
+    "全局 MCP 配置更新为 ~/.zerone/mcp.json；明确项目覆盖规则。",
+    "按当前权限策略更正默认和宽松模式；CLI 安装更新为手动命令方式。",
+    "不承诺历史限免、完全不出本机或自动保证业务结论准确。",
+    "飞书 CLI 安装和认证命令核对官方 README（2026-09-16）。"
+  ],
+  "verification": {
+    "repository": "zerone-agents/zerone-app",
+    "commit": "7280932c2ae812608c2565aa51c7b8ebfc1d33ef",
+    "paths": [
+      "src/lib/skill-configuration.ts",
+      "src/lib/skill-scanner.ts",
+      "src/lib/agent-client/resolve-config.ts",
+      "src/lib/mcp-config.ts",
+      "src/lib/permission-policy.ts",
+      "src/components/cli-tools/CliToolDetailDialog.tsx",
+      "src/lib/bridge/bridge-manager/handle-command.ts",
+      "src/lib/channels/feishu/config.ts",
+      "src/i18n/zh.ts",
+      "electron-builder.yml"
+    ]
+  }
+}
