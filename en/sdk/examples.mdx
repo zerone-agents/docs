@@ -1,0 +1,30 @@
+---
+title: "Examples"
+description: "Choose an Agent SDK example by task and run it locally."
+---
+
+# Start with an example
+
+The SDK repository organizes `examples/` by basic queries, multi-turn sessions, Tools, Skills, MCP, subagents, permissions, and UI integration.
+
+Clone the repository, install dependencies, and run an example:
+
+```bash
+git clone https://github.com/zerone-agents/agent-sdk.git
+cd agent-sdk
+npm install
+npx tsx examples/basic/01-simple-query.ts
+```
+
+Set the selected Provider's API key before running. Run file or Bash examples in a temporary working directory after checking their permission settings.
+
+## Suggested path
+
+1. A simple blocking query.
+2. Streaming event consumption.
+3. A custom Tool.
+4. Session resumption.
+5. Skill and subagent capability isolation.
+
+[Browse the full example index](https://github.com/zerone-agents/agent-sdk/blob/41c4016be1d420a1563321473c7e2e9408ab0ab4/docs/examples.md)
+

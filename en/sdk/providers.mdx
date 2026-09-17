@@ -1,0 +1,22 @@
+---
+title: "Model"
+description: "Configure Anthropic, OpenAI-compatible, or custom model services."
+---
+
+## Configure a model
+
+The SDK includes Anthropic Messages and OpenAI Completions Providers and can infer common OpenAI-compatible models from their names.
+
+```bash
+export ZERONE_AGENT_API_TYPE=openai-completions
+export ZERONE_AGENT_API_KEY="your-provider-key"
+export ZERONE_AGENT_BASE_URL="https://api.openai.com/v1"
+export ZERONE_AGENT_MODEL="gpt-4o"
+```
+
+You can also pass `apiType`, `apiKey`, `baseURL`, and `model` to `createAgent()`. Code options take precedence and suit per-instance configuration; environment variables suit deployment injection.
+
+Custom Providers must implement `LLMProvider`. Before deploying proxies, enterprise gateways, or compatible endpoints, verify streaming events, Tool calls, error codes, and token usage fields—not just plain-text responses.
+
+[View the Provider source reference](https://github.com/zerone-agents/agent-sdk/blob/41c4016be1d420a1563321473c7e2e9408ab0ab4/docs/api.md#provider-configuration)
+

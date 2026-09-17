@@ -1,0 +1,25 @@
+---
+title: "SDK integration"
+description: "Understand how Runtime defines and executes Agents using the SDK."
+---
+
+# Use Agent SDK
+
+Runtime gets its execution capabilities from `@zerone-agent/agent-sdk`. Use `agents.yaml` for simple deployments. For custom Tools, hooks, or code composition, import the SDK in a TypeScript configuration.
+
+```typescript
+import { createAgent } from "@zerone-agent/agent-sdk";
+
+export const assistant = createAgent({
+  model: "claude-sonnet-4-6",
+  agent: {
+    prompt: "You are a concise assistant.",
+    maxTurns: 10,
+  },
+});
+```
+
+Keep responsibilities separate: the SDK owns the Agent loop, Tools, Providers, and Sessions; Runtime owns HTTP, authentication, run registration, and cancellation on disconnect. Do not reimplement SDK execution logic in the routing layer.
+
+[View Runtime SDK usage](https://github.com/zerone-agents/agent-runtime/blob/0e09d79cd935325e27644586ac13aafcbf2eeab1/docs/sdk-usage.md) · [Read the SDK quickstart](/en/sdk/quickstart)
+

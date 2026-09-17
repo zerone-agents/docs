@@ -1,0 +1,41 @@
+---
+title: "Feishu integration"
+description: "Configure a Feishu or Lark bot to send tasks to the desktop Agent."
+---
+
+The Feishu messaging channel forwards chat messages to the running Zerone desktop app. It is configured separately from [Feishu CLI](/en/app/lark-cli): the channel handles conversations, while the CLI operates on Feishu resources.
+
+## Prepare a bot
+
+1. Create an internal app on the [Feishu Open Platform](https://open.feishu.cn/).
+2. Enable the bot capability.
+3. Get the App ID and App Secret from the credentials page.
+4. Subscribe to `im.message.receive_v1` using a persistent connection.
+5. Publish the app version and complete your organization's approval process.
+
+Never send the App Secret to group chats or public documentation.
+
+## Connect the desktop app
+
+1. Open **Tools > Channels > Feishu settings**.
+2. Choose Feishu for the Chinese platform or Lark for the international platform.
+3. Enter App ID and App Secret, then test the connection.
+4. Save, enable the Feishu channel and master channel switch, and start the service.
+5. Send a test message to the bot and confirm the desktop app receives it and replies.
+
+## Restrict access
+
+Configure **Access and behavior**:
+
+- **Direct-message policy**: open, pairing, allowlist, or disabled.
+- **Allowed sources**: permitted user `open_id` values.
+- **Group policy**: open, allowlist, or disabled; specify permitted `chat_id` values.
+- **Require mention**: respond in groups only when the bot is mentioned.
+- **Topic sessions**: keep separate context per topic.
+
+Start with your own direct messages or a small allowlist. Do not expose a bot with computer-file access to everyone.
+
+## Troubleshooting
+
+Check credential tests, publication status, event subscriptions, and access policy. Confirm Zerone is running and the channel has started. See [Channels (Beta)](/en/app/channels) for commands and permission confirmation.
+

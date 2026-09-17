@@ -1,0 +1,28 @@
+---
+title: "Skills"
+description: "Manage reusable capability packages and bind them to Agents."
+---
+
+import SkillStandard from '/snippets/en/skill-standard.mdx';
+
+## Standard format
+
+<SkillStandard />
+
+## Platform management
+
+Hub registers and stores Skills and binds them to Agents; Runtime loads them after deployment. These management and delivery workflows are Zerone implementation details, not requirements of the Agent Skills format itself.
+
+A Skill is delivered as a package containing `SKILL.md`. Packages can be stored in S3-compatible object storage and downloaded through signed URLs. After an update, redeploy or restart the corresponding execution environment to ensure the new content takes effect.
+
+## Recommended practices
+
+- Describe when to use a Skill, not just its function name.
+- Keep each Skill focused on one stable task.
+- Do not include tokens, passwords, or internal endpoints in packages.
+- Have administrators explicitly define availability and authorization through Agent bindings.
+
+Configure the corresponding [Tool](/en/hub/tools) for external operations.
+
+[View the domain implementation](https://github.com/zerone-agents/agent-hub/tree/d41f580414f2fca364c234661e2298b602e509cb/internal/domain)
+

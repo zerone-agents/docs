@@ -1,0 +1,29 @@
+---
+title: "Scheduled automation"
+description: "Turn verified repetitive tasks into scheduled runs you can inspect."
+---
+
+Use this for repeated tasks such as organizing project records or generating fixed-format summaries. Verify reliable manual execution before setting a schedule.
+
+## Prepare inputs
+
+Define the input directory, output location, frequency, and permission scope. Check that the required model, Tools, and external services are available.
+
+## Start with one task
+
+Adapt this task description to your files. It does not imply that every environment already has the required capabilities.
+
+> Organize the project records in the workspace once and save an action-item summary as a new Markdown file. Do not modify originals or create a scheduled task. Wait until I confirm the result before setting the execution time.
+
+After a successful trial, create a task on the App scheduled tasks page and choose its Agent, prompt, and schedule. Check for duplicates before enabling it.
+
+## Check the result
+
+Review execution history and periodically sample outputs. Retest when input formats or Tool settings change, and disable tasks no longer needed. A scheduled trigger does not justify broader permissions for sending messages or deleting files.
+
+## Continue setup
+
+This path starts with Zerone App. See [Scheduled tasks](/en/app/scheduled-tasks), [Agents](/en/app/agents), and [Skills](/en/app/skills) for detailed steps.
+
+To embed similar tasks in your product, see [Application integration](/en/guides/integration).
+

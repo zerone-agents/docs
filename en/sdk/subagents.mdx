@@ -1,0 +1,19 @@
+---
+title: "Subagent"
+description: "Delegate tasks with explicit capability isolation for child Agents."
+---
+
+# Delegate tasks
+
+Subagents receive delegated tasks through Task or MultiTask. SDK 3.0 explicitly isolates each Agent's capabilities: a child Agent does not automatically inherit its parent's custom Tools, connected Tools, or Skills.
+
+## Capability boundaries
+
+- Runtime-global: Providers, models, credentials, cwd, environment variables, and shared services.
+- Agent-local: prompts, maximum turns, connected Tools, custom Tools, Skills, and Tool allow/deny lists.
+- Delegation depth is fixed at 1; spawned subagents do not receive Task or MultiTask.
+
+<Note>Before delegation, explicitly configure the child's task and available capabilities rather than relying on implicit parent configuration.</Note>
+
+[View the SDK 3.0 capability model](https://github.com/zerone-agents/agent-sdk/blob/41c4016be1d420a1563321473c7e2e9408ab0ab4/docs/api.md#subagent-capability-isolation-30)
+

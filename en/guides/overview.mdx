@@ -1,0 +1,34 @@
+---
+title: "How products work together"
+description: "Understand the boundaries between user interfaces, control planes, and execution layers."
+---
+
+Zerone provides a desktop app for end users and management, execution, and integration capabilities for developers and teams.
+
+## Desktop use
+
+Zerone App offers conversations, file workspaces, Skills, messaging channels, and scheduled tasks. To use the desktop assistant, start with the [App quickstart](/en/app/quickstart).
+
+## Server-side execution
+
+```mermaid
+flowchart LR
+  Hub[Agent Hub] -->|Deploy definitions| Runtime[Agent Runtime]
+  Runtime -->|Invoke| SDK[Agent SDK]
+  Client[Your application] -->|HTTP / SSE| Runtime
+  SDK -->|Request| Model[Model service]
+```
+
+- **Hub manages configuration**: Agent definitions, associated models, Tools, Skills, and deployment settings.
+- **Runtime provides services**: loads definitions and exposes execution, session, and file endpoints.
+- **SDK executes the Agent loop**: handles model requests, Tool calls, and subsequent reasoning in process.
+- **Your application owns interaction**: consumes Runtime results or uses the SDK directly in Node.js.
+
+This diagram shows one server-side composition. The desktop App does not have to go through Hub and Runtime.
+
+## Where to configure permissions
+
+Configure model credentials, Tool availability, and execution environments in the corresponding product. Desktop file permissions and server API authentication are separate boundaries. Being able to open a page does not grant execution permission.
+
+Continue with [Hub security](/en/hub/security), [Runtime configuration](/en/runtime/configuration), or [SDK architecture](/en/sdk/architecture).
+

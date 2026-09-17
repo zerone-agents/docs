@@ -1,0 +1,20 @@
+---
+title: "本地开发"
+description: "准备 Agent Hub 前后端开发环境并运行检查。"
+---
+
+# 本地开发
+
+Hub 包含 Go 后端、React 管理界面与 TypeScript CLI。先克隆仓库，再按源仓库的版本要求安装 Go、Node.js、数据库与对象存储依赖。
+
+## 开发原则
+
+- 后端修改运行 Go 测试与格式检查。
+- 管理界面修改运行对应的 lint、类型检查和测试。
+- 数据结构变化必须附带可重复执行的数据库迁移。
+- API 变更同步更新 Hub 源仓库的 API 文档。
+- 不把本地凭据或 DSN 提交到 Git。
+
+快速体验优先使用 [Docker Compose quickstart](/zh/hub/quickstart)；需要热更新和源码调试时再使用前后端分离流程。
+
+[查看完整开发指南](https://github.com/zerone-agents/agent-hub/blob/d41f580414f2fca364c234661e2298b602e509cb/docs/development.md)

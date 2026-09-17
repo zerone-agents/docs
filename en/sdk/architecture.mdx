@@ -1,0 +1,25 @@
+---
+title: "Architecture"
+description: "Understand the execution chain across Agent, QueryEngine, Provider, and Tool."
+---
+
+# Architecture
+
+Agent holds session state, the Tool pool, MCP connections, and hooks. QueryEngine runs the Agent loop for each request. Provider translates unified messages into model API requests. ToolExecutor validates and executes capabilities requested by the model.
+
+```mermaid
+flowchart LR
+  App[Application] --> Agent
+  Agent --> Engine[QueryEngine]
+  Engine --> Provider
+  Provider --> Model[Model service]
+  Model -->|tool call| Engine
+  Engine --> Tools[Tools / MCP / Skills]
+  Tools --> Engine
+  Engine --> Session[Session storage]
+```
+
+This layering lets Runtime reuse the SDK Agent loop while keeping HTTP, authentication, and disconnection semantics in the service layer. Prefer extending Providers, Tools, and hooks for custom integrations instead of copying QueryEngine.
+
+[View the architecture source documentation](https://github.com/zerone-agents/agent-sdk/blob/41c4016be1d420a1563321473c7e2e9408ab0ab4/docs/architecture.md)
+

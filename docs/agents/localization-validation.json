@@ -1,0 +1,24 @@
+{
+  "verifiedAt": "2026-09-17",
+  "translatedFromDocsCommit": "e082dd1f0f482697efbda0e6a3210d3d816b5ac4",
+  "sourceRevisionPolicy": "Translations retain the technical baseline in validation/source-revisions.json; this change does not upgrade product behavior or source snapshots.",
+  "pageCounts": { "zh": 65, "en": 65 },
+  "chineseContentCheck": "All 65 pages match the original content after locale-prefix replacement.",
+  "checks": [
+    "mint validate",
+    "mint broken-links --check-anchors --check-redirects --check-snippets",
+    "node scripts/check-navigation.mjs",
+    "node --test scripts/check-navigation.test.mjs",
+    "All 68 configured legacy redirects returned a redirect status and the exact configured Location on the local preview."
+  ],
+  "browserChecks": {
+    "desktop": "English light and Chinese dark: home, app/models, hub/configuration, runtime/endpoints/runs, sdk/tools.",
+    "mobile": "390x844: English dark and Chinese light on the same five representative pages; document width did not exceed the viewport.",
+    "languageSwitch": "Desktop en/sdk/quickstart to zh/sdk/quickstart; mobile en/sdk/tools to zh/sdk/tools. Native navigation preserved the corresponding page.",
+    "screenshots": "Existing Chinese App screenshots are reused with English descriptions."
+  },
+  "deferred": [
+    "Cloudflare Worker and browser-language automatic routing",
+    "Production deployment verification after merge"
+  ]
+}

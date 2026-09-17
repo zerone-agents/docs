@@ -1,0 +1,66 @@
+---
+title: "Channels (Beta)"
+description: "Talk to the desktop Agent through Telegram, Feishu, Discord, QQ, or WeChat."
+---
+
+Messaging channels let you talk to Zerone from mobile messaging apps. Start Zerone on your desktop and configure a bot to interact through Telegram, Discord, Feishu, QQ, or WeChat.
+
+![Messaging channel settings in the Chinese UI](/images/app/channels-1.png)
+
+## Supported platforms
+
+| Platform | Features |
+| --- | --- |
+| Telegram | Long polling, streaming previews, permission buttons, rich Markdown |
+| Discord | WebSocket, streaming previews, channels and direct messages |
+| Feishu / Lark | WebSocket, Chinese/international platform selection, group policies |
+| QQ | REST API, image sending, direct-message bridging |
+| WeChat | QR-code account linking, text exchange and media input; no streaming previews or interactive buttons; carries account risk |
+
+## Basic setup
+
+### Enable channels
+
+1. Open **Tools > Channels** in the sidebar.
+2. Turn on the master **Channels** switch.
+3. Enable the channels you need.
+4. Configure bot credentials on each channel page.
+5. Click **Start**.
+
+### Global settings
+
+- **Default working directory**: project path for new conversations.
+- **Default model**: model used by channel conversations.
+- **Default provider**: API provider for channel conversations.
+- **Auto-start**: start channel services when Zerone launches.
+
+### Status
+
+The overview shows the main service's connection state, each channel adapter's status, active session binding count, and last message time.
+
+## Slash commands
+
+| Command | Arguments | Description |
+| --- | --- | --- |
+| /new | [path] | Create a conversation, optionally specifying a working directory |
+| /bind | session ID | Bind the current IM chat to an existing Zerone conversation |
+| /cwd | /path/to/dir | Change the current conversation's working directory |
+| /mode | `plan`, `code`, or `ask` | Switch conversation mode |
+| /status | — | Show session ID, working directory, mode, and model |
+| /sessions | — | List recent conversations for this channel, up to 10 |
+| /stop | — | Stop the running task |
+| /help | — | Show available commands |
+| /perm | `allow`, `allow_session`, or `deny`, followed by request ID | Respond to a permission request |
+
+## Recommendations
+
+- **Keep Zerone running**: channels rely on the desktop app; bots cannot respond when it is closed.
+- **Use the system tray**: minimize the app while keeping channels active.
+- **Prefer direct messages**: unrelated group messages can interfere.
+- **Restrict users**: configure allowlists and group policies to prevent unauthorized access to your files.
+- **Review permissions**: sensitive operations require confirmation. Telegram, Discord, and Feishu support interactive buttons; use text commands such as `/perm allow` on QQ and WeChat.
+
+## Channel setup
+
+[Feishu integration](/en/app/feishu)
+

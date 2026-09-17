@@ -1,0 +1,68 @@
+---
+title: "Skills"
+description: "Install, manage, and use capabilities following the Agent Skills standard."
+---
+
+import SkillStandard from '/snippets/en/skill-standard.mdx';
+
+<SkillStandard />
+
+![Skills management in the Chinese UI](/images/app/skills-1.png)
+
+## Skill sources
+
+Install community Skills from the marketplace or use packages provided by Agents.
+
+### Curated community Skills
+
+[Zerone Skills Market](https://www.zerone.market/zh) covers life and philosophy, development and testing, productivity, documents and office work, system automation, and design and creativity. Read the content and verify the source before installing.
+
+### Agent Skills
+
+Specialist Agents can bind dedicated Skill packages. Access and entitlements depend on the current account and Agent configuration. Historical limited-time promotions do not promise permanent free access.
+
+## Installation scope
+
+### Global Skills
+
+Manually installed global Skills go in `~/.agents/skills`, with a separate directory and `SKILL.md` entry point for each Skill.
+
+Zerone manages `~/.zerone/skills` for built-in and product-installed Skills; avoid manual changes there. The old `~/.openagent/skills` path no longer applies.
+
+Global Skills are discoverable across workspaces. Which Skills an Agent actually enables still depends on its bindings and configuration.
+
+> Install global Skills through **Skills > Agent Skills** or **Skills > Marketplace**, or install them manually.
+
+### Project Skills
+
+Put project Skills in the workspace's `.agents/skills` directory. They are discovered only within that workspace. Use `.agents/skills/<skill-name>/SKILL.md`, not the old project-level `.zerone/skills` path.
+
+> Zerone has no quick-install entry for project Skills. Install them manually or with Agent assistance.
+
+## Manage Skills
+
+Open **Tools > Skills** in the sidebar.
+
+### Browse the marketplace
+
+The curated community marketplace lets you:
+
+- Browse categories.
+- Search for capabilities.
+- Read details and usage instructions.
+- Install with one click.
+
+### Local Skills
+
+Inspect installed local Skills, their content, and configuration.
+
+### Bind Skills to Agents
+
+Open **Agents** in the sidebar. Click **Skill configuration** under an Agent to enable or disable individual Skills.
+
+## Use Skills in conversations
+
+Installed and enabled Skills become available automatically. Type `/` to trigger a specific Skill manually.
+
+Zerone selects suitable Skills based on the task context.
+

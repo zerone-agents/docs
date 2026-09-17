@@ -1,0 +1,53 @@
+---
+title: "Workspaces"
+description: "Choose a working directory and browse, preview, and edit task files."
+---
+
+Zerone is a desktop Agent, not just a chat app. Each conversation has a dedicated workspace where it can read and edit files to complete tasks. Open the file tree, inspect files, and edit them without switching apps.
+
+![Workspace and file tree in the Chinese UI](/images/app/workspaces-1.png)
+
+## Default workspace
+
+Each conversation receives a default workspace managed by Zerone. It cannot be changed. Temporary task files are stored there preferentially.
+
+## Custom workspace
+
+Select a directory as the workspace. After selecting it and having a conversation, you cannot change it again. Zerone prioritizes files in the selected directory. Default-workspace files remain available to retrieve or send for processing.
+
+## File tree
+
+Click the file-tree button at the far right of the top bar to open the directory panel.
+
+- **Browse**: expand folders to inspect project structure.
+- **Preview**: click a file to open its contents with syntax highlighting.
+- **Add to chat**: use the plus control beside a file to attach it as context.
+
+The panel scrolls vertically and horizontally for large trees or long names.
+
+## File preview
+
+Click a file to open its preview.
+
+- **Source**: code with syntax highlighting and line numbers.
+- **Rendered view**: Markdown, Word, and PDF files display their rendered content by default.
+
+Markdown previews have **Source** and **Preview** toggles. Drag the left edge to resize the panel.
+
+The top **···** menu provides:
+
+- Open in the default app.
+- Copy contents.
+- Copy file path.
+- Copy relative path.
+- Reveal in the file manager.
+
+![File preview and actions](/images/app/workspaces-2.png)
+
+## File editing
+
+Files with source mode support editing, excluding complex formats such as Word, PDF, and PPT.
+
+- Python, JavaScript, JSON, and similar files: edit and click Save; keyboard shortcuts are supported.
+- Markdown: switch to source mode to edit.
+

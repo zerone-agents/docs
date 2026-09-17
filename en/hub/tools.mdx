@@ -1,0 +1,20 @@
+---
+title: "Tools"
+description: "Register execution capabilities and configure Agent authorization."
+---
+
+# Configure Tools
+
+A **Tool** is an execution capability an Agent can call. Hub registers, stores, and binds it; Runtime loads the capability after deployment.
+
+Tool records describe a capability's name, description, and source. Bind only the Tools an Agent needs. Tools that write files, execute commands, or access external systems require additional permission review.
+
+## Recommended practices
+
+- Describe when to use a Tool, not just its function name.
+- Express availability through Agent bindings, with administrators granting authorization during configuration.
+
+[View Hub's domain implementation](https://github.com/zerone-agents/agent-hub/tree/d41f580414f2fca364c234661e2298b602e509cb/internal/domain)
+
+See [Skills](/en/hub/skills) for reusable capability packages.
+

@@ -1,6 +1,6 @@
 # Contributing to Zerone Documentation
 
-Thank you for improving Zerone's documentation. This repository publishes the unified site for Agent Hub, Agent Runtime, and Agent SDK.
+Thank you for improving Zerone's documentation. This repository publishes the unified site for Zerone App, Agent Hub, Agent Runtime, and Agent SDK.
 
 ## Before you start
 
@@ -11,9 +11,9 @@ Thank you for improving Zerone's documentation. This repository publishes the un
 
 ## Make a change
 
-- Write first-release documentation in Simplified Chinese.
+- Maintain matching Simplified Chinese (`zh/`) and English (`en/`) pages. Update both editions together and keep internal links within their locale.
 - Use English lowercase kebab-case for paths.
-- Add every public page to the appropriate product navigation.
+- Add every public page to the corresponding product tab in both `navigation.languages` entries. Keep legacy prefixless redirects pointing to Chinese pages.
 - Keep examples runnable and use clearly fake credentials and domains.
 - Add links to the relevant Zerone source repository where they help readers verify implementation details.
 
@@ -42,4 +42,3 @@ fix(hub): correct deployment command
 ```
 
 Keep commits focused. In the pull request, link the governing Issue, summarize reader-visible changes, and list the validation performed. Include screenshots for visual or navigation changes.
-

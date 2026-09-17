@@ -1,0 +1,24 @@
+---
+title: "Deployment"
+description: "Production components and launch checks for Agent Hub."
+---
+
+# Deployment
+
+A production deployment requires at least the Hub service, MySQL, object storage, and authentication configuration. To execute Agents, also connect Agent Deployer and Agent Runtime.
+
+## Launch checks
+
+- Enable persistence and backups for the database and object storage.
+- Explicitly set `SERVER_CORS_ORIGINS`.
+- Use the same `AUTH_JWT_SECRET` across replicas.
+- Use HTTPS and store Provider, Casdoor, and operations keys in a secret manager.
+- Restrict network access to Ops API; leave `OPS_API_KEY` unset if it is unnecessary.
+- Configure a publicly reachable Hub base URL for Runtime callbacks.
+
+<Warning>Setting only `CHAT_PUSH_API_KEY` or `CHAT_PUSH_PUBLIC_URL` does not enable chat pushback. Both are required, and existing Agents must be redeployed.</Warning>
+
+See [Configuration](/en/hub/configuration) for environment variables and [Security](/en/hub/security) for security boundaries.
+
+[View the deployment source documentation](https://github.com/zerone-agents/agent-hub/blob/d41f580414f2fca364c234661e2298b602e509cb/docs/deployment.md)
+

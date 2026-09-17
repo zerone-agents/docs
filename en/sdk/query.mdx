@@ -1,0 +1,15 @@
+---
+title: "Query"
+description: "Execute requests with streaming query() or blocking prompt()."
+---
+
+## Choose a request mode
+
+`agent.query()` returns an asynchronous event stream for displaying tokens, Tool calls, and execution state in real time. `agent.prompt()` waits for completion and returns an aggregated result, suitable for one-off background tasks.
+
+First [create an Agent](/en/sdk/agents), then choose the request mode your application needs. Reuse the same Agent across turns; call `close()` when finished to release connections and finalize the Session.
+
+See [Streaming](/en/sdk/streaming) for event consumption and [API Reference](/en/sdk/api-reference) for return types and method signatures.
+
+[View the API source documentation](https://github.com/zerone-agents/agent-sdk/blob/41c4016be1d420a1563321473c7e2e9408ab0ab4/docs/api.md)
+

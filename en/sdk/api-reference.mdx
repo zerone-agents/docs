@@ -1,0 +1,32 @@
+---
+title: "API Reference"
+description: "Quick reference for top-level SDK functions, Agent methods, and key options."
+---
+
+# API Reference
+
+## Top-level functions
+
+| Function | Purpose |
+| --- | --- |
+| `query({ prompt, options })` | One-off streaming query |
+| `createAgent(options)` | Create a reusable Agent |
+| `tool(name, description, schema, handler)` | Create a Zod Tool |
+| `defineTool(config)` | Create a low-level Tool |
+| `createSdkMcpServer(config)` | Compose in-process MCP Tools |
+| `registerSkill(definition)` | Register a Skill |
+| `listSessions()` | List Sessions |
+| `forkSession(id)` | Fork a Session |
+
+## Agent methods
+
+| Method | Purpose |
+| --- | --- |
+| `agent.query(prompt)` | Return an event stream |
+| `agent.prompt(text)` | Return an aggregated result |
+| `agent.interrupt()` | Interrupt the current query |
+| `agent.compact()` | Compact history |
+| `agent.setModel(model)` | Switch models |
+| `agent.close()` | Close connections and save the Session |
+
+See the [source API documentation](https://github.com/zerone-agents/agent-sdk/blob/41c4016be1d420a1563321473c7e2e9408ab0ab4/docs/api.md) for complete types, options, and migration guidance.

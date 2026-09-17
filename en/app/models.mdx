@@ -1,0 +1,79 @@
+---
+title: "Models"
+description: "Choose conversation models, switch providers, and set defaults."
+---
+
+Choose a model for each conversation. First connect a provider that offers a model API. Different conversations can use different models.
+
+## Switch models
+
+1. Open the model list in the conversation's model selector.
+2. Find the provider and select one of its models.
+3. Continue messaging. Subsequent requests use the new selection; existing responses are not regenerated.
+
+Each conversation remembers its provider and model. Switching providers sends subsequent relevant content to another service; confirm its permitted data scope first.
+
+![Model and provider selector in the Chinese UI](/images/app/providers-3.png)
+
+## Set defaults
+
+Configure the default model or provider in **Settings > Providers**. Existing conversations keep their selections. New conversations may reuse the most recently used configuration, so check the model before sending.
+
+## Custom models
+
+If a preset does not list a model you need, add a supported model to that provider. Enter its exact identifier and confirm your account has access. Configure reasoning effort only where supported.
+
+Model names, availability, and costs depend on the provider and account.
+
+## Connect a provider
+
+1. Open **Settings > Providers**.
+2. Choose a provider type and click **+ Connect**.
+3. For built-in services, follow the current account's login, deployment, and entitlement prompts.
+4. Chat providers preset `base_url` and some models. Enter the API key and optionally add other supported models.
+5. Click **Test** to verify the key.
+6. Click **Connect** to add the provider.
+
+## Supported providers
+
+### Default provider
+
+| Provider | Description | Billing |
+| --- | --- | --- |
+| Zerone Working Plan | Team model and Agent services | Current account plan, entitlements, and pricing apply |
+
+![Default provider settings](/images/app/providers-1.png)
+
+### Model providers
+
+Zerone includes presets for major Chinese providers, automatically filling in the base URL and default models.
+
+| Provider | Description | Billing |
+| --- | --- | --- |
+| Zhipu GLM (China) | Zhipu AI GLM series | Coding Plan |
+| Kimi Coding Plan | Moonshot Kimi coding service | Code Plan |
+| Alibaba Cloud Bailian Coding Plan | Qwen, GLM, Kimi, MiniMax | Coding Plan |
+
+Other presets include TokenDance, Yijia Cloud, and Xiaomi MiMo. The list continues to evolve; check **Settings > Providers** for current availability.
+
+![Model provider presets](/images/app/providers-2.png)
+
+#### OpenAI-compatible APIs
+
+Connect the official OpenAI API or a compatible third-party endpoint.
+
+- Authentication: API key or Auth Token with a custom base URL. Choose the method specified by the provider, not just by the credential prefix.
+- Custom models: add models supported by the provider.
+
+#### Anthropic-compatible APIs
+
+Connect the official Anthropic API or a compatible third-party endpoint.
+
+- Authentication: API key or Auth Token with a custom base URL.
+  - **API Key**: use the provider's explicitly documented API-key method.
+  - **Auth Token**: use the access-token method required by the provider.
+  - If authentication fails, check the base URL, API format, authentication method, and account permissions. Never test credentials against untrusted endpoints.
+- Custom models: add models supported by the provider.
+
+Return to the conversation to select a model. Screenshots illustrate the interface, not guaranteed account availability.
+

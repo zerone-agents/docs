@@ -1,0 +1,24 @@
+---
+title: "API Reference"
+description: "Overview of Agent Runtime HTTP endpoints."
+---
+
+# API Reference
+
+Except for health checks, Runtime endpoints use the `/v1` prefix.
+
+| Method | Path | Description |
+| --- | --- | --- |
+| `GET` | `/health` | Health check |
+| `GET` | `/v1/metrics` | Request, token, and cost metrics |
+| `GET` | `/v1/agents` | List Agents |
+| `GET` | `/v1/agents/:id` | Agent details |
+| `POST` | `/v1/agents/:id/runs` | Run an Agent |
+| `POST` | `/v1/runs/:runId/cancel` | Cancel execution |
+| `GET` | `/v1/sessions` | List Sessions |
+| `GET` | `/v1/files` | List files |
+
+When `ZERONE_AGENT_HTTP_API_KEY` or `auth.apiKey` is configured, `/v1/*` requests must include `x-api-key`. The environment variable takes precedence.
+
+See [Runs API](/en/runtime/endpoints/runs), [Agent API](/en/runtime/endpoints/agents), and [Files API](/en/runtime/endpoints/files) for detailed requests and responses.
+

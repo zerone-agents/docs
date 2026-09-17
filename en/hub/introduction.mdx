@@ -1,0 +1,23 @@
+---
+title: "Introduction"
+description: "Learn how Agent Hub centrally configures, deploys, and governs Agents."
+---
+
+# Overview
+
+Agent Hub is Zerone's Agent control plane. Its management console maintains Agent definitions, Tools, Skills, Providers, Scenes, and Chats, and delivers deployable configuration to the execution layer.
+
+## Who it is for
+
+- Platform administrators: centrally manage model credentials, permissions, and deployment state.
+- Agent maintainers: compose system prompts, Tools, Skills, and subagents.
+- Team members: use published Agents and view sessions within their permissions.
+
+The backend uses Go, Gin, and GORM; the management UI uses React. MySQL stores business data, while S3-compatible object storage holds Skill packages. Agent Runtime performs the actual Agent execution.
+
+<Note>Agent Hub uses a source-available license. Personal, educational, internal organizational, and small-team use is free; third-party hosting or white-label services require authorization.</Note>
+
+Next: [Start Hub locally](/en/hub/quickstart) or explore [Agent management](/en/hub/agents).
+
+[View Agent Hub on GitHub](https://github.com/zerone-agents/agent-hub)
+

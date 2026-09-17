@@ -1,0 +1,27 @@
+---
+title: "Manage Agents"
+description: "Understand Agent definitions, linked resources, and deployment boundaries."
+---
+
+# Manage Agents
+
+An Agent is the core deployable configuration in Hub. It can include a system prompt, model, turn limits, and permission mode, and link to Tools, Skills, MCP servers, and subagents.
+
+## Configuration order
+
+1. Configure an available [Provider](/en/hub/providers).
+2. Register or select [Tools](/en/hub/tools) and [Skills](/en/hub/skills).
+3. Create an Agent with a model and system prompt.
+4. Bind only the capabilities needed for its task.
+5. Check permissions and runtime configuration before deployment.
+
+The Agent ID is the stable identifier for deployment and API calls. Names can be human-readable, but integrations should use IDs.
+
+## Permission boundaries
+
+`admin` and `maintainer` can create, edit, delete, and deploy Agents. `member` can only read non-sensitive configuration and use permitted chat capabilities. Server middleware is the actual authorization boundary; hiding UI buttons only improves the experience.
+
+<Tip>Separate reusable capabilities into individual Skills or Tools, then bind them per Agent to reduce duplicate configuration and simplify permission reviews.</Tip>
+
+[View Agent Hub source](https://github.com/zerone-agents/agent-hub)
+

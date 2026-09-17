@@ -1,0 +1,24 @@
+---
+title: "Security"
+description: "Protect credentials, roles, and execution interfaces."
+---
+
+# Establish production security boundaries
+
+Hub holds model credentials, deployment configuration, and session data. Protect it as a control plane.
+
+## Required practices
+
+- Expose the service only over HTTPS.
+- Explicitly restrict CORS origins.
+- Use high-entropy JWT, Ops, and Chat Push keys and rotate them regularly.
+- Keep the database, object storage, and Runtime in controlled networks.
+- Assign `admin`, `maintainer`, and `member` with least privilege.
+- Never put keys in logs, Issues, or Agent prompts.
+
+Members have primarily read-only access to management data. The server still denies access to AIGC keys, Runtime file contents, writes, and deployment controls. In Casdoor mode, organizations define tenant boundaries, but Hub's local membership table remains the source of truth for roles.
+
+<Warning>Button visibility cannot replace server authorization. Every new endpoint must declare its permissions in backend middleware.</Warning>
+
+[View the security source documentation](https://github.com/zerone-agents/agent-hub/blob/d41f580414f2fca364c234661e2298b602e509cb/docs/security.md)
+

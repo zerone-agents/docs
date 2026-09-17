@@ -1,0 +1,108 @@
+---
+title: "CLI Tools"
+description: "Detect command-line tools, find installation instructions, and use them in conversations."
+---
+
+Many AI workflows rely on command-line tools: FFmpeg for video, jq for JSON, or ripgrep for code search. Zerone's CLI Tools feature manages these tools and tells the Agent what is available on your computer.
+
+Install Git and Python for basic operations. Homebrew is also recommended on macOS.
+
+![CLI Tools management in the Chinese UI](/images/app/cli-tools-1.png)
+
+## Why it matters
+
+When you ask to convert a video to MP4, Zerone needs to know whether FFmpeg is installed. Without that information it can only give generic advice; with it, it can suggest a runnable command.
+
+The feature handles three tasks:
+
+1. **Detection**: scan installed command-line tools.
+2. **Recommendations**: show curated tools and installation methods for your system.
+3. **Awareness**: add available tools to the Agent/model context for more precise responses.
+
+## Open tool management
+
+Click the terminal-shaped **CLI Tools** icon in the left navigation.
+
+- **Installed**: detected tools, versions, and status.
+- **Recommended**: commonly used workflow tools and installation instructions.
+
+## Install tools
+
+Open a recommended tool's details, copy the command for your platform, and run it in a terminal. For tools with download links, follow those links. Refresh the list afterward to confirm detection.
+
+The current version provides manual instructions. The old one-click installation dialog and live installation-log workflow have changed.
+
+| Tool | Purpose | Installation |
+| --- | --- | --- |
+| FFmpeg | Audio/video conversion, trimming, merging | Homebrew |
+| jq | JSON parsing and transformation | Homebrew |
+| ripgrep | Fast text search | Homebrew |
+| yt-dlp | Video downloads | Homebrew / pipx |
+| pandoc | Document conversion among Markdown, Word, and PDF | Homebrew |
+
+Check the current in-app list for more tools.
+
+## Tool details
+
+Click **Details** on a tool card to see:
+
+- What the tool does.
+- Common use cases.
+- Installation and getting-started steps.
+- Example prompts you can copy into a conversation.
+
+For example:
+
+> Convert input.mov to MP4 while preserving the original quality.
+
+Use the adjacent copy button and paste the prompt into chat.
+
+## Use tools in conversations
+
+### Automatic awareness
+
+No extra setup is needed after installation. Zerone detects installed tools for each conversation and includes their descriptions in the system prompt.
+
+For example:
+
+> Convert all .mov files in this directory to .mp4.
+
+The Agent knows FFmpeg is available and can suggest executable commands instead of asking whether it is installed.
+
+### Manual selection
+
+Click the terminal icon in the chat input toolbar to open the CLI tool selector.
+
+- If the input is empty, it prefills guidance such as “I want to use FFmpeg to:”. Add your requirements.
+- If text is already present, it adds a tool marker so Zerone prioritizes that tool.
+
+## Best practices
+
+### Describe goals rather than commands
+
+Instead of:
+
+> Run ffmpeg -i input.mov -c:v libx264 output.mp4.
+
+Describe the outcome:
+
+> Convert input.mov to MP4, preserving image quality while keeping the file small.
+
+State the goal, output format, and quality requirements. Let Zerone propose parameters, then review the command and output path before execution to avoid overwriting originals.
+
+### Combine tools
+
+For example:
+
+> Download the video at this YouTube link, trim the first 30 seconds, and convert it to a GIF.
+
+With yt-dlp and FFmpeg installed, Zerone can combine them into a workflow.
+
+### Start with example prompts
+
+If a tool is unfamiliar, use its detail-page examples. They cover common scenarios and help you get started.
+
+## More CLI tools
+
+[Feishu CLI](/en/app/lark-cli)
+

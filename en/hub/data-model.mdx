@@ -1,0 +1,24 @@
+---
+title: "Data model"
+description: "Understand relationships among Agents, capabilities, tenants, and sessions."
+---
+
+# Data model
+
+Hub's core domain includes Agent, Tool, MCP server, Skill, Provider, Scene, Knowledge, Chat, and Audit.
+
+## Relationships
+
+- An Agent links to a Provider and can bind multiple Tools, Skills, MCP servers, and subagents.
+- A Scene combines an Agent with a preset prompt as a user-facing entry point.
+- A Cloud Session contains ordered messages. Sessions are isolated by tenant, then filtered by user permissions.
+- AIGC configuration is tenant-specific and does not fall back to other tenants or shared defaults.
+
+## Multi-tenancy
+
+Casdoor mode uses the organization name as `tenant_id`; builtin mode uses `default`. Shared seed rows use an empty-string sentinel and are read-only for all tenants. For ordinary business writes, the server must explicitly assign the request's tenant.
+
+Use migrations for cross-table changes and back up the database before upgrades.
+
+[View the data model source documentation](https://github.com/zerone-agents/agent-hub/blob/d41f580414f2fca364c234661e2298b602e509cb/docs/data-model.md)
+

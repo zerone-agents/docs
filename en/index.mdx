@@ -1,0 +1,71 @@
+---
+title: "Product overview"
+description: "Use Zerone App for everyday tasks, or build and manage Agents with Hub, Runtime, and SDK."
+---
+
+From a conversation on your desktop to team Agent management and application integration, start with the path closest to your task.
+
+## Start with your task
+
+<CardGroup cols={3}>
+  <Card title="Use the desktop assistant" href="/en/guides/desktop">Start with files and your first conversation. No code required.</Card>
+  <Card title="Build a team platform" href="/en/guides/team-platform">Configure Agents, assign capabilities, and prepare a team deployment.</Card>
+  <Card title="Integrate into an application" href="/en/guides/integration">Connect an HTTP service or Node.js SDK to your product.</Card>
+</CardGroup>
+
+## What you can do
+
+<CardGroup cols={2}>
+  <Card title="Document processing" href="/en/guides/documents">Organize material, extract key points, and create drafts you can review.</Card>
+  <Card title="Data analysis" href="/en/guides/data-analysis">Check spreadsheets, summarize metrics, and explain changes.</Card>
+  <Card title="Content creation" href="/en/guides/content-creation">Draft, rewrite, and organize content from source material and outlines.</Card>
+  <Card title="Remote work" href="/en/guides/remote-work">Send tasks to the Agent on your computer through messaging channels.</Card>
+  <Card title="Scheduled automation" href="/en/guides/automation">Schedule repetitive tasks after verifying them.</Card>
+</CardGroup>
+
+Task success depends on the selected model, Tools, Skills, and permissions. Verify a sample before expanding the scope.
+
+## Four products, distinct responsibilities
+
+<div className="zerone-product-grid">
+  <Card title="Zerone App" icon="/images/icons/desktop.svg" href="/en/app/introduction">
+    Collaborate with an Agent on your desktop to handle documents, files, and everyday tasks.
+  </Card>
+  <Card title="Agent Hub" icon="/images/icons/sliders-horizontal.svg" href="/en/hub/introduction">
+    Configure, deploy, govern, and manage Agents in one console.
+  </Card>
+  <Card title="Agent Runtime" icon="/images/icons/hard-drives.svg" href="/en/runtime/introduction">
+    Publish Agent definitions as HTTP, SSE, and JSON interfaces.
+  </Card>
+  <Card title="Agent SDK" icon="/images/icons/code.svg" href="/en/sdk/introduction">
+    Build and embed a complete Agent loop inside a Node.js application.
+  </Card>
+</div>
+
+Not sure where to start? See [Choose a product](/en/guides/choosing) or [How the products work together](/en/guides/overview).
+
+## Understand the execution flow
+
+```mermaid
+flowchart LR
+  Hub[Agent Hub\nControl plane] -->|Deploy definitions| Runtime[Agent Runtime\nService execution layer]
+  SDK[Agent SDK\nIn-process building layer] --> Runtime
+  Runtime -->|HTTP / SSE / JSON| App[Your applications and clients]
+```
+
+- **Zerone App** provides desktop conversations, file workspaces, Skills, and messaging channels for everyday use.
+- **Agent Hub** manages Agents, Tools, Skills, Providers, and deployment configuration.
+- **Agent Runtime** loads YAML or TypeScript definitions and exposes a unified execution interface.
+- **Agent SDK** provides in-process Agent, Query, Tool, Provider, and Session capabilities, and powers Runtime execution.
+
+## Choose your starting point
+
+<CardGroup cols={1}>
+  <Card title="Use the desktop assistant" href="/en/app/quickstart">Install Zerone App</Card>
+  <Card title="Manage and deploy Agents" href="/en/hub/quickstart">Start Agent Hub</Card>
+  <Card title="Run over HTTP/SSE" href="/en/runtime/quickstart">Start Runtime</Card>
+  <Card title="Embed in a Node.js application" href="/en/sdk/quickstart">Install the SDK</Card>
+</CardGroup>
+
+Find developer projects in the [Zerone GitHub organization](https://github.com/zerone-agents).
+

@@ -1,0 +1,33 @@
+---
+title: "产品如何配合"
+description: "理解使用入口、控制平面和执行层之间的边界。"
+---
+
+Zerone 提供面向最终用户的桌面应用，以及面向开发者和团队的管理、执行与集成能力。
+
+## 桌面使用
+
+Zerone App 提供对话、文件工作区、Skills、消息渠道和定时任务等入口。直接使用桌面助手时，从 [App 快速开始](/zh/app/quickstart)进入即可。
+
+## 服务端执行
+
+```mermaid
+flowchart LR
+  Hub[Agent Hub] -->|部署定义| Runtime[Agent Runtime]
+  Runtime -->|调用| SDK[Agent SDK]
+  Client[你的应用] -->|HTTP / SSE| Runtime
+  SDK -->|请求| Model[模型服务]
+```
+
+- **Hub 管理配置**：维护 Agent 定义及关联的模型、Tools、Skills 和部署设置。
+- **Runtime 提供服务**：加载定义，对外提供运行、会话和文件等接口。
+- **SDK 执行 Agent loop**：在进程内处理模型请求、工具调用和后续推理。
+- **你的应用负责交互**：通过 Runtime 接口消费结果，或者在 Node.js 程序中直接使用 SDK。
+
+这张图描述服务端的一种组合方式，不代表桌面 App 必须经过 Hub 和 Runtime。
+
+## 权限在哪里配置
+
+模型凭据、工具可用范围和执行环境应在对应产品中配置。桌面文件授权与服务端接口认证是不同边界，不能因为能打开某个页面就认为已经获得执行权限。
+
+继续阅读 [Hub 安全](/zh/hub/security)、[Runtime 配置](/zh/runtime/configuration)或 [SDK 架构](/zh/sdk/architecture)。
