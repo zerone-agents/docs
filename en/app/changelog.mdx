@@ -1,9 +1,27 @@
 ---
 title: "Changelog"
-description: "Feature updates and fixes from V1.0.1 to V2.0.0."
+description: "Feature updates and fixes from V1.0.1 to V2.1.0."
 ---
 
-These historical release notes preserve the original manual's record. Descriptions of older versions do not define current behavior. Follow the relevant guides for current configuration and usage.
+These release notes cover feature updates and fixes and preserve the original manual's historical record. Descriptions of older versions do not define current behavior. Follow the relevant guides for current configuration and usage.
+
+## V2.1.0
+
+Released 2026-09-17. Source: [official release notes](https://github.com/zerone-agents/zerone-app/releases/tag/v2.1.0).
+
+1. Memory management: adopted the SDK memory service and restored scrolling in the memory editor.
+
+2. Multi-session performance: incrementally synchronize streaming content across sessions to reduce rendering overhead.
+
+3. Session switching fixes: corrected streaming rendering, cached conversation layouts, and duplicate user messages after switching sessions.
+
+4. Work process details: clearer summaries for memory and to-do tools, plus guidance for inline work process details.
+
+5. Message copying: copying a work process message now includes only the final text, without execution details.
+
+6. Sidebar improvements: sort projects by name, show session times in tooltips, and use normal text wrapping in tooltips.
+
+7. Updated icons: use the Agent Hub application icon, remove its outer border, and enlarge the tray icon artwork.
 
 ## V2.0.0
 
@@ -194,4 +212,3 @@ Released 2026-07-20.
 8. Cross-platform: macOS arm64/x64 and Windows x64.
 
 9. Permissions: default, relaxed, and full-access levels, with confirmation for sensitive operations.
-
