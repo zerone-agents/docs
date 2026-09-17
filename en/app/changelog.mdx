@@ -1,0 +1,197 @@
+---
+title: "Changelog"
+description: "Feature updates and fixes from V1.0.1 to V2.0.0."
+---
+
+These historical release notes preserve the original manual's record. Descriptions of older versions do not define current behavior. Follow the relevant guides for current configuration and usage.
+
+## V2.0.0
+
+1. Upgraded accounts and multi-tenancy: a new account system with isolated tenant deployments for more controlled enterprise use.
+
+2. Multiple deployments: configure service addresses and authentication independently, keeping credentials separated.
+
+3. Transparent execution: expand work blocks to inspect the full execution process.
+
+4. Improved memory: update timestamps and smarter capacity management reduce repeated full-capacity prompts.
+
+5. Persistent sidebar state: keep familiar layouts when switching conversations.
+
+6. Improved code diffs: support file paths containing Chinese characters.
+
+## V1.2.5
+
+1. Chat improvements: fixed overlays and error persistence; more stable streaming-block interactions, live error rendering, and nested task layouts.
+
+2. Git commit diffs: inspect changed files directly in the app.
+
+3. Agent SDK 2.0.0: session-level compaction API, improved memory prompts, finer permissions, and architecture updates.
+
+4. Rendering fixes: restored official Mermaid rendering and fixed streaming-block and Skill experiences.
+
+5. Authentication and security: hardened refresh and reasoning options; classified OfficeCLI as medium risk and refined permissions.
+
+## V1.2.4
+
+1. TodoList panel: conversation task capsules make lists clearer; fixed expired task queries.
+
+2. Work-process visibility setting: choose whether to display execution details.
+
+3. Memory records: guidance for more concise records and more efficient library management.
+
+4. Agent SDK 1.3.0: improved client model filtering, runtime and session-lifecycle diagnostics, and system-prompt context.
+
+5. UI state: fixed work-state flickering.
+
+## V1.2.3
+
+1. Personalization: new options for interface and interaction preferences.
+
+2. Redesigned MCP and Skill setup: clearer configuration and onboarding.
+
+3. Conversation workflow display: improved execution, code, and task rendering.
+
+4. Agent SDK 1.2.2: fixed message guidance before the first response and improved memory-tool result metadata and stability.
+
+5. LobeUI upgrade: updated the component library and removed local patches.
+
+6. Packaging fixes: corrected better-sqlite3 native-module packaging and code rendering.
+
+## V1.2.2
+
+1. Conversation configuration persistence: save the most recently used model and provider for new conversations and share configuration across conversation flows.
+
+2. Tooltips: added hints to file-tree actions, project collapse controls, and file paths.
+
+3. Skill discovery: adopted SDK discovery for more reliable custom Skill loading and updated marketplace links.
+
+4. Agent SDK 1.1.5: fixed provider configuration synchronization at startup and added structured runtime diagnostics.
+
+5. Electron upgrade: removed the SQLite rebuild dependency, fixed build warnings, and improved startup.
+
+## V1.2.0
+
+1. In-conversation search: use ⌘F / Ctrl+F to search current text, highlight matches, and navigate results.
+
+2. Keyboard shortcut settings: view and customize global search, new conversation, sidebar, file tree, content search, send, newline, and other shortcuts.
+
+3. Communication architecture: removed the SSE transport layer; all real-time communication uses Runtime WebSocket. File watching also moved to WebSocket subscriptions.
+
+4. Custom model effort: configure reasoning intensity in provider settings.
+
+5. CLI installation: replaced the one-click dialog with copyable manual commands; Windows users can download OfficeCLI directly.
+
+6. Agent SDK 0.11.1: unified streaming compaction, refactored file watching, and moved SDK configuration to .agents.
+
+7. Todo panel: automatically clear completed tasks when a new conversation turn begins.
+
+## V1.1.4
+
+Released 2026-07-29.
+
+1. Graceful shutdown: stop ongoing conversations before exiting to avoid inconsistent state or data loss.
+
+2. Scheduled task fix: prevent recurring tasks from disappearing unexpectedly.
+
+3. New-conversation setup: detect missing CLI tools and offer one-click installation guidance.
+
+4. MCP configuration: improved initialization and JSON editing.
+
+5. Diagnostics: write logs to separate rotating files rather than cluttering runtime output.
+
+## V1.1.3
+
+Released 2026-07-28.
+
+1. Session-level reasoning effort: adjust depth per conversation.
+
+2. Parallel Tool streaming: display results individually as parallel calls finish.
+
+3. Message queue fix: corrected draining logic for manually adjustable queues.
+
+4. Previews and Skills: improved file previews and Skill loading and handling.
+
+5. Security and stability: fixed renderer warnings, unified navigation icons, and added memory-maintenance health checks.
+
+## V1.1.2
+
+Released 2026-07-27.
+
+1. Hardware acceleration: added a toggle for graphics compatibility.
+
+2. Resume after sleep: background and scheduled tasks recover after the system wakes.
+
+3. Adjustable message queue: skip or reorder pending messages.
+
+4. Memory maintenance and chat improvements: organize memory at startup and refine interactions.
+
+5. Immediate streaming recovery: show unfinished output immediately when returning to a conversation.
+
+6. Background reliability: improved window management and task scheduling.
+
+## V1.1.1
+
+Released 2026-07-25.
+
+1. Scheduled-task history and memory management: clearer execution records and a revised UI distinguishing global, user, and workspace memories.
+
+## V1.1.0
+
+Released 2026-07-24.
+
+1. Multi-Agent collaboration: stream subagent execution and show parallel progress.
+
+2. Memory architecture: migrated storage to SQLite for more reliable retrieval and stable performance.
+
+3. Message rendering: show user messages immediately before model responses.
+
+## V1.0.3
+
+Released 2026-07-23.
+
+1. Session timestamps: update automatically and keep recently active conversations at the top.
+
+2. Queue recovery: recover interrupted message queues after failures or network changes.
+
+3. Generation status: show an indicator while the model generates.
+
+4. Persistent streaming controls: keep collapse/expand available during output.
+
+5. Hover status: inspect session state without opening it.
+
+6. Streaming retries: clearer retry feedback and failure reasons.
+
+## V1.0.2
+
+Released 2026-07-23.
+
+1. Close to tray: closing the window minimizes to the system tray instead of exiting, preserving background tasks.
+
+2. Conversation animation fix: restore streaming animations after switching sessions.
+
+3. Default model fix: correctly apply the default provider's selected model.
+
+4. Scheduler refactor: more stable execution and lifecycle management.
+
+## V1.0.1
+
+Released 2026-07-20.
+
+1. Initial public release: a locally installed AI Agent assistant with Telegram, Feishu, Discord, QQ, and WeChat remote control and local data storage.
+
+2. Conversations: natural-language instructions, real-time streaming, and visible Tool calls.
+
+3. File workspaces: separate workspaces per conversation with file trees, code previews, and editing.
+
+4. Multiple model providers: presets for Working Plan, Zhipu GLM, Kimi, and Alibaba Cloud Bailian, plus OpenAI/Anthropic-compatible APIs.
+
+5. Skills ecosystem: Zerone marketplace, MCP servers, and custom/shareable Skills.
+
+6. Scheduled tasks: one-time, recurring, and interval schedules created through chat or manually.
+
+7. CLI management: detect installed tools, recommend tools, and expose availability to Agents.
+
+8. Cross-platform: macOS arm64/x64 and Windows x64.
+
+9. Permissions: default, relaxed, and full-access levels, with confirmation for sensitive operations.
+

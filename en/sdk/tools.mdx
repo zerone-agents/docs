@@ -1,0 +1,32 @@
+---
+title: "Tools"
+description: "Use built-in Tools and define custom capabilities with Zod."
+---
+
+# Give Agents Tools
+
+A Tool is a function a model can call. The SDK includes file I/O, search, Bash, web, Skill, and delegation capabilities. Define custom Tools with the Zod schema accepted by `tool()` or the lower-level `defineTool()`.
+
+```typescript
+import { z } from "zod";
+import { createSdkMcpServer, query, tool } from "@zerone-agent/agent-sdk";
+
+const weather = tool(
+  "get_weather",
+  "Get the temperature for a city",
+  { city: z.string() },
+  async ({ city }) => ({ content: [{ type: "text", text: `${city}: 22°C` }] }),
+);
+
+const server = createSdkMcpServer({ name: "weather", tools: [weather] });
+
+for await (const event of query({
+  prompt: "Get the weather in Tokyo",
+  options: { mcpServers: { weather: server } },
+})) console.log(event.type);
+```
+
+Keep Tool schemas narrow. Use permission modes or `canUseTool` to approve calls with side effects.
+
+[View the built-in Tool list](https://github.com/zerone-agents/agent-sdk/blob/41c4016be1d420a1563321473c7e2e9408ab0ab4/docs/tools.md)
+

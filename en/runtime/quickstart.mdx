@@ -1,0 +1,42 @@
+---
+title: "Quickstart"
+description: "Create agents.yaml and start a local Runtime."
+---
+
+# Start the service
+
+Requires Node.js 22 or later. Clone the source and install dependencies:
+
+```bash
+git clone https://github.com/zerone-agents/agent-runtime.git
+cd agent-runtime
+npm install
+```
+
+Create `agents.yaml`:
+
+```yaml
+agents:
+  - id: assistant
+    model: claude-sonnet-4-6
+    systemPrompt: You are a helpful assistant.
+    maxTurns: 10
+```
+
+Start the service:
+
+```bash
+npm start
+```
+
+Send a blocking request:
+
+```bash
+curl -X POST http://localhost:3000/v1/agents/assistant/runs \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{"message":"Hello"}'
+```
+
+Before production deployment, read [Configuration](/en/runtime/configuration) and [Run lifecycle](/en/runtime/run-lifecycle).
+

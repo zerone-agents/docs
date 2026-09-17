@@ -1,0 +1,21 @@
+---
+title: "Provider configuration"
+description: "Centrally configure model providers, endpoints, and credentials."
+---
+
+# Configure Providers
+
+A Provider describes a model service's type, endpoint, models, and credentials. Hub includes presets for Anthropic, OpenAI, GLM, Kimi, and Bailian, and supports compatible endpoints.
+
+## Credential handling
+
+Provider API keys are sensitive. Hub encrypts locked keys with AES-GCM; only `admin` and `maintainer` can read sensitive configuration. Inject the encryption key through a secret manager in production; never commit it.
+
+## Tenant behavior
+
+Built-in Providers can serve as shared read-only seed data. When a tenant edits a shared Provider, Hub uses copy-on-write to create a tenant-owned record without modifying the global seed.
+
+After configuration, select the Provider and model in an Agent and run a minimal connectivity test. If it fails, check the endpoint, authentication, model ID, and network egress in that order.
+
+[View the Hub configuration reference](https://github.com/zerone-agents/agent-hub/blob/d41f580414f2fca364c234661e2298b602e509cb/docs/configuration.md)
+

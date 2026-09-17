@@ -1,0 +1,25 @@
+---
+title: "Skills"
+description: "Learn the Agent Skills standard and how the SDK loads, registers, and configures capabilities."
+---
+
+import SkillStandard from '/snippets/en/skill-standard.mdx';
+
+## Standard format
+
+<SkillStandard />
+
+## Loading Skills
+
+The SDK does not bundle built-in Skills. Load filesystem Skills from `.agents/skills/<name>/SKILL.md`, or register programmatic definitions with `registerSkill()`. The latter is an SDK extension, not a delivery format required by the Agent Skills standard.
+
+Support for optional standard fields depends on the host implementation. Tool declarations in the format do not grant runtime permissions.
+
+## Configure availability
+
+Skills are Agent-local capabilities and must be specified explicitly when configuring an Agent.
+
+Administrators or applications should explicitly authorize required capabilities to simplify auditing and maintenance.
+
+[View the SDK API documentation](https://github.com/zerone-agents/agent-sdk/blob/41c4016be1d420a1563321473c7e2e9408ab0ab4/docs/api.md)
+

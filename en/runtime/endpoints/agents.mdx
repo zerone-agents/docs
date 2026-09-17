@@ -1,0 +1,25 @@
+---
+title: "Agent API"
+description: "List Runtime Agents and inspect their available capabilities."
+---
+
+# Agent API
+
+## List Agents
+
+`GET /v1/agents` returns the Agents registered in this Runtime. Construct run paths using the returned stable IDs, not display names.
+
+## Get details
+
+`GET /v1/agents/:id` returns an Agent's public configuration and available capabilities, including the loaded `availableSkills`. Skills are scanned once at startup. Restart Runtime for filesystem changes to appear in this endpoint.
+
+When an API key is enabled, every `/v1/*` request must include:
+
+```http
+x-api-key: your-runtime-api-key
+```
+
+`GET /health` requires no authentication and can be used for container probes.
+
+[View the Agent API source documentation](https://github.com/zerone-agents/agent-runtime/blob/0e09d79cd935325e27644586ac13aafcbf2eeab1/docs/api/agent-detail.md)
+

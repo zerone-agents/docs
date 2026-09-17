@@ -1,0 +1,21 @@
+---
+title: "Local development"
+description: "Prepare the backend and frontend development environment and run checks."
+---
+
+# Local development
+
+Hub includes a Go backend, React management UI, and TypeScript CLI. Clone the repository, then install Go, Node.js, database, and object storage dependencies according to its version requirements.
+
+## Development practices
+
+- Run Go tests and formatting checks for backend changes.
+- Run the relevant lint, type checks, and tests for UI changes.
+- Include repeatable database migrations with data structure changes.
+- Update the source repository's API documentation alongside API changes.
+- Never commit local credentials or DSNs.
+
+Use the [Docker Compose quickstart](/en/hub/quickstart) for a first look. Use separate frontend/backend development processes when you need hot reload or source debugging.
+
+[View the full development guide](https://github.com/zerone-agents/agent-hub/blob/d41f580414f2fca364c234661e2298b602e509cb/docs/development.md)
+

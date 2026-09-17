@@ -1,0 +1,25 @@
+---
+title: "Sessions"
+description: "Persist, resume, fork, and compact Agent sessions."
+---
+
+# Manage Sessions
+
+Agents persist Sessions by default. Set `sessionId` at creation to specify an ID, use `resume` to restore an existing session, or `continue: true` to continue the most recent session.
+
+## Common operations
+
+| API | Purpose |
+| --- | --- |
+| `listSessions()` | List persisted Sessions |
+| `forkSession(id)` | Fork an existing Session |
+| `agent.clear()` | Reset the current session |
+| `agent.getMessageHistory()` | Read effective history after compaction |
+| `agent.getMessageLog()` | Read append-only audit events |
+
+Use `agent.compact()` as context grows. By default, it preserves the last 4 user queries, with full Tool results for the last 2. Adjust this with `protectedQueries` and `toolProtectedQueries`.
+
+The host application must provide locking when concurrent requests access the same Session.
+
+[View the Session API](https://github.com/zerone-agents/agent-sdk/blob/41c4016be1d420a1563321473c7e2e9408ab0ab4/docs/api.md#agent-methods)
+

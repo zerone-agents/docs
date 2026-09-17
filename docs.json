@@ -13,13 +13,285 @@
     "dark": "#e68a6b"
   },
   "background": {
-    "color": { "light": "#f3f1ed", "dark": "#1b1917" }
+    "color": {
+      "light": "#f3f1ed",
+      "dark": "#1b1917"
+    }
   },
   "favicon": "/images/favicon.svg",
   "redirects": [
-    { "source": "/hub/tools-and-skills", "destination": "/hub/tools" },
-    { "source": "/sdk/agents-and-query", "destination": "/sdk/agents" },
-    { "source": "/sdk/skills-and-subagents", "destination": "/sdk/skills" }
+    {
+      "source": "/hub/tools-and-skills",
+      "destination": "/zh/hub/tools"
+    },
+    {
+      "source": "/sdk/agents-and-query",
+      "destination": "/zh/sdk/agents"
+    },
+    {
+      "source": "/sdk/skills-and-subagents",
+      "destination": "/zh/sdk/skills"
+    },
+    {
+      "source": "/",
+      "destination": "/zh"
+    },
+    {
+      "source": "/guides/choosing",
+      "destination": "/zh/guides/choosing"
+    },
+    {
+      "source": "/guides/overview",
+      "destination": "/zh/guides/overview"
+    },
+    {
+      "source": "/guides/desktop",
+      "destination": "/zh/guides/desktop"
+    },
+    {
+      "source": "/guides/team-platform",
+      "destination": "/zh/guides/team-platform"
+    },
+    {
+      "source": "/guides/integration",
+      "destination": "/zh/guides/integration"
+    },
+    {
+      "source": "/guides/documents",
+      "destination": "/zh/guides/documents"
+    },
+    {
+      "source": "/guides/data-analysis",
+      "destination": "/zh/guides/data-analysis"
+    },
+    {
+      "source": "/guides/content-creation",
+      "destination": "/zh/guides/content-creation"
+    },
+    {
+      "source": "/guides/remote-work",
+      "destination": "/zh/guides/remote-work"
+    },
+    {
+      "source": "/guides/automation",
+      "destination": "/zh/guides/automation"
+    },
+    {
+      "source": "/app/introduction",
+      "destination": "/zh/app/introduction"
+    },
+    {
+      "source": "/app/quickstart",
+      "destination": "/zh/app/quickstart"
+    },
+    {
+      "source": "/app/installation",
+      "destination": "/zh/app/installation"
+    },
+    {
+      "source": "/app/chat",
+      "destination": "/zh/app/chat"
+    },
+    {
+      "source": "/app/agents",
+      "destination": "/zh/app/agents"
+    },
+    {
+      "source": "/app/workspaces",
+      "destination": "/zh/app/workspaces"
+    },
+    {
+      "source": "/app/models",
+      "destination": "/zh/app/models"
+    },
+    {
+      "source": "/app/skills",
+      "destination": "/zh/app/skills"
+    },
+    {
+      "source": "/app/mcp",
+      "destination": "/zh/app/mcp"
+    },
+    {
+      "source": "/app/cli-tools",
+      "destination": "/zh/app/cli-tools"
+    },
+    {
+      "source": "/app/lark-cli",
+      "destination": "/zh/app/lark-cli"
+    },
+    {
+      "source": "/app/scheduled-tasks",
+      "destination": "/zh/app/scheduled-tasks"
+    },
+    {
+      "source": "/app/channels",
+      "destination": "/zh/app/channels"
+    },
+    {
+      "source": "/app/feishu",
+      "destination": "/zh/app/feishu"
+    },
+    {
+      "source": "/app/capabilities",
+      "destination": "/zh/app/capabilities"
+    },
+    {
+      "source": "/app/use-cases",
+      "destination": "/zh/app/use-cases"
+    },
+    {
+      "source": "/app/changelog",
+      "destination": "/zh/app/changelog"
+    },
+    {
+      "source": "/hub/introduction",
+      "destination": "/zh/hub/introduction"
+    },
+    {
+      "source": "/hub/quickstart",
+      "destination": "/zh/hub/quickstart"
+    },
+    {
+      "source": "/hub/agents",
+      "destination": "/zh/hub/agents"
+    },
+    {
+      "source": "/hub/tools",
+      "destination": "/zh/hub/tools"
+    },
+    {
+      "source": "/hub/skills",
+      "destination": "/zh/hub/skills"
+    },
+    {
+      "source": "/hub/providers",
+      "destination": "/zh/hub/providers"
+    },
+    {
+      "source": "/hub/deployment",
+      "destination": "/zh/hub/deployment"
+    },
+    {
+      "source": "/hub/configuration",
+      "destination": "/zh/hub/configuration"
+    },
+    {
+      "source": "/hub/security",
+      "destination": "/zh/hub/security"
+    },
+    {
+      "source": "/hub/data-model",
+      "destination": "/zh/hub/data-model"
+    },
+    {
+      "source": "/hub/api-reference",
+      "destination": "/zh/hub/api-reference"
+    },
+    {
+      "source": "/hub/development",
+      "destination": "/zh/hub/development"
+    },
+    {
+      "source": "/runtime/introduction",
+      "destination": "/zh/runtime/introduction"
+    },
+    {
+      "source": "/runtime/quickstart",
+      "destination": "/zh/runtime/quickstart"
+    },
+    {
+      "source": "/runtime/configuration",
+      "destination": "/zh/runtime/configuration"
+    },
+    {
+      "source": "/runtime/runs",
+      "destination": "/zh/runtime/runs"
+    },
+    {
+      "source": "/runtime/sessions",
+      "destination": "/zh/runtime/sessions"
+    },
+    {
+      "source": "/runtime/run-lifecycle",
+      "destination": "/zh/runtime/run-lifecycle"
+    },
+    {
+      "source": "/runtime/endpoints/runs",
+      "destination": "/zh/runtime/endpoints/runs"
+    },
+    {
+      "source": "/runtime/endpoints/agents",
+      "destination": "/zh/runtime/endpoints/agents"
+    },
+    {
+      "source": "/runtime/endpoints/files",
+      "destination": "/zh/runtime/endpoints/files"
+    },
+    {
+      "source": "/runtime/sdk-integration",
+      "destination": "/zh/runtime/sdk-integration"
+    },
+    {
+      "source": "/runtime/api-reference",
+      "destination": "/zh/runtime/api-reference"
+    },
+    {
+      "source": "/runtime/compliance",
+      "destination": "/zh/runtime/compliance"
+    },
+    {
+      "source": "/sdk/introduction",
+      "destination": "/zh/sdk/introduction"
+    },
+    {
+      "source": "/sdk/quickstart",
+      "destination": "/zh/sdk/quickstart"
+    },
+    {
+      "source": "/sdk/agents",
+      "destination": "/zh/sdk/agents"
+    },
+    {
+      "source": "/sdk/query",
+      "destination": "/zh/sdk/query"
+    },
+    {
+      "source": "/sdk/providers",
+      "destination": "/zh/sdk/providers"
+    },
+    {
+      "source": "/sdk/tools",
+      "destination": "/zh/sdk/tools"
+    },
+    {
+      "source": "/sdk/skills",
+      "destination": "/zh/sdk/skills"
+    },
+    {
+      "source": "/sdk/subagents",
+      "destination": "/zh/sdk/subagents"
+    },
+    {
+      "source": "/sdk/sessions",
+      "destination": "/zh/sdk/sessions"
+    },
+    {
+      "source": "/sdk/streaming",
+      "destination": "/zh/sdk/streaming"
+    },
+    {
+      "source": "/sdk/examples",
+      "destination": "/zh/sdk/examples"
+    },
+    {
+      "source": "/sdk/api-reference",
+      "destination": "/zh/sdk/api-reference"
+    },
+    {
+      "source": "/sdk/architecture",
+      "destination": "/zh/sdk/architecture"
+    }
   ],
   "navbar": {
     "links": [
@@ -41,52 +313,421 @@
     }
   },
   "navigation": {
-    "tabs": [
+    "languages": [
       {
-        "tab": "首页",
-        "groups": [
-          { "group": "认识 Zerone", "pages": ["index", "guides/choosing", "guides/overview"] },
-          { "group": "开始使用", "pages": ["guides/desktop", "guides/team-platform", "guides/integration"] },
-          { "group": "应用场景", "pages": ["guides/documents", "guides/data-analysis", "guides/content-creation", "guides/remote-work", "guides/automation"] }
+        "language": "zh",
+        "default": true,
+        "tabs": [
+          {
+            "tab": "首页",
+            "groups": [
+              {
+                "group": "认识 Zerone",
+                "pages": [
+                  "zh/index",
+                  "zh/guides/choosing",
+                  "zh/guides/overview"
+                ]
+              },
+              {
+                "group": "开始使用",
+                "pages": [
+                  "zh/guides/desktop",
+                  "zh/guides/team-platform",
+                  "zh/guides/integration"
+                ]
+              },
+              {
+                "group": "应用场景",
+                "pages": [
+                  "zh/guides/documents",
+                  "zh/guides/data-analysis",
+                  "zh/guides/content-creation",
+                  "zh/guides/remote-work",
+                  "zh/guides/automation"
+                ]
+              }
+            ]
+          },
+          {
+            "tab": "Zerone App",
+            "groups": [
+              {
+                "group": "开始",
+                "pages": [
+                  "zh/app/introduction",
+                  "zh/app/quickstart",
+                  "zh/app/installation"
+                ]
+              },
+              {
+                "group": "使用指南",
+                "pages": [
+                  "zh/app/chat",
+                  "zh/app/agents",
+                  "zh/app/workspaces",
+                  "zh/app/models"
+                ]
+              },
+              {
+                "group": "扩展能力",
+                "pages": [
+                  "zh/app/skills",
+                  "zh/app/mcp",
+                  "zh/app/cli-tools",
+                  "zh/app/lark-cli"
+                ]
+              },
+              {
+                "group": "自动化",
+                "pages": [
+                  "zh/app/scheduled-tasks",
+                  "zh/app/channels",
+                  "zh/app/feishu"
+                ]
+              },
+              {
+                "group": "深入了解",
+                "pages": [
+                  "zh/app/capabilities",
+                  "zh/app/use-cases",
+                  "zh/app/changelog"
+                ]
+              }
+            ]
+          },
+          {
+            "tab": "Agent Hub",
+            "groups": [
+              {
+                "group": "开始",
+                "pages": [
+                  "zh/hub/introduction",
+                  "zh/hub/quickstart"
+                ]
+              },
+              {
+                "group": "核心能力",
+                "pages": [
+                  "zh/hub/agents",
+                  "zh/hub/tools",
+                  "zh/hub/skills",
+                  "zh/hub/providers"
+                ]
+              },
+              {
+                "group": "运维",
+                "pages": [
+                  "zh/hub/deployment",
+                  "zh/hub/configuration",
+                  "zh/hub/security"
+                ]
+              },
+              {
+                "group": "深入了解",
+                "pages": [
+                  "zh/hub/data-model",
+                  "zh/hub/api-reference",
+                  "zh/hub/development"
+                ]
+              }
+            ]
+          },
+          {
+            "tab": "Runtime",
+            "groups": [
+              {
+                "group": "开始",
+                "pages": [
+                  "zh/runtime/introduction",
+                  "zh/runtime/quickstart"
+                ]
+              },
+              {
+                "group": "运行指南",
+                "pages": [
+                  "zh/runtime/configuration",
+                  "zh/runtime/runs",
+                  "zh/runtime/sessions",
+                  "zh/runtime/run-lifecycle"
+                ]
+              },
+              {
+                "group": "HTTP API",
+                "pages": [
+                  "zh/runtime/endpoints/runs",
+                  "zh/runtime/endpoints/agents",
+                  "zh/runtime/endpoints/files"
+                ]
+              },
+              {
+                "group": "集成",
+                "pages": [
+                  "zh/runtime/sdk-integration"
+                ]
+              },
+              {
+                "group": "深入了解",
+                "pages": [
+                  "zh/runtime/api-reference",
+                  "zh/runtime/compliance"
+                ]
+              }
+            ]
+          },
+          {
+            "tab": "SDK",
+            "groups": [
+              {
+                "group": "开始",
+                "pages": [
+                  "zh/sdk/introduction",
+                  "zh/sdk/quickstart"
+                ]
+              },
+              {
+                "group": "核心概念",
+                "pages": [
+                  "zh/sdk/agents",
+                  "zh/sdk/query",
+                  "zh/sdk/providers",
+                  "zh/sdk/tools",
+                  "zh/sdk/skills",
+                  "zh/sdk/subagents",
+                  "zh/sdk/sessions"
+                ]
+              },
+              {
+                "group": "使用指南",
+                "pages": [
+                  "zh/sdk/streaming",
+                  "zh/sdk/examples"
+                ]
+              },
+              {
+                "group": "Reference",
+                "pages": [
+                  "zh/sdk/api-reference",
+                  "zh/sdk/architecture"
+                ]
+              }
+            ]
+          }
         ]
       },
       {
-        "tab": "Zerone App",
-        "groups": [
-          { "group": "开始", "pages": ["app/introduction", "app/quickstart", "app/installation"] },
-          { "group": "使用指南", "pages": ["app/chat", "app/agents", "app/workspaces", "app/models"] },
-          { "group": "扩展能力", "pages": ["app/skills", "app/mcp", "app/cli-tools", "app/lark-cli"] },
-          { "group": "自动化", "pages": ["app/scheduled-tasks", "app/channels", "app/feishu"] },
-          { "group": "深入了解", "pages": ["app/capabilities", "app/use-cases", "app/changelog"] }
-        ]
-      },
-      {
-        "tab": "Agent Hub",
-        "groups": [
-          { "group": "开始", "pages": ["hub/introduction", "hub/quickstart"] },
-          { "group": "核心能力", "pages": ["hub/agents", "hub/tools", "hub/skills", "hub/providers"] },
-          { "group": "运维", "pages": ["hub/deployment", "hub/configuration", "hub/security"] },
-          { "group": "深入了解", "pages": ["hub/data-model", "hub/api-reference", "hub/development"] }
-        ]
-      },
-      {
-        "tab": "Runtime",
-        "groups": [
-          { "group": "开始", "pages": ["runtime/introduction", "runtime/quickstart"] },
-          { "group": "运行指南", "pages": ["runtime/configuration", "runtime/runs", "runtime/sessions", "runtime/run-lifecycle"] },
-          { "group": "HTTP API", "pages": ["runtime/endpoints/runs", "runtime/endpoints/agents", "runtime/endpoints/files"] },
-          { "group": "集成", "pages": ["runtime/sdk-integration"] },
-          { "group": "深入了解", "pages": ["runtime/api-reference", "runtime/compliance"] }
-        ]
-      },
-      {
-        "tab": "SDK",
-        "groups": [
-          { "group": "开始", "pages": ["sdk/introduction", "sdk/quickstart"] },
-          { "group": "核心概念", "pages": ["sdk/agents", "sdk/query", "sdk/providers", "sdk/tools", "sdk/skills", "sdk/subagents", "sdk/sessions"] },
-          { "group": "使用指南", "pages": ["sdk/streaming", "sdk/examples"] },
-          { "group": "Reference", "pages": ["sdk/api-reference", "sdk/architecture"] }
-        ]
+        "language": "en",
+        "tabs": [
+          {
+            "tab": "Home",
+            "groups": [
+              {
+                "group": "Discover Zerone",
+                "pages": [
+                  "en/index",
+                  "en/guides/choosing",
+                  "en/guides/overview"
+                ]
+              },
+              {
+                "group": "Get started",
+                "pages": [
+                  "en/guides/desktop",
+                  "en/guides/team-platform",
+                  "en/guides/integration"
+                ]
+              },
+              {
+                "group": "Use cases",
+                "pages": [
+                  "en/guides/documents",
+                  "en/guides/data-analysis",
+                  "en/guides/content-creation",
+                  "en/guides/remote-work",
+                  "en/guides/automation"
+                ]
+              }
+            ]
+          },
+          {
+            "tab": "Zerone App",
+            "groups": [
+              {
+                "group": "Get started",
+                "pages": [
+                  "en/app/introduction",
+                  "en/app/quickstart",
+                  "en/app/installation"
+                ]
+              },
+              {
+                "group": "Guides",
+                "pages": [
+                  "en/app/chat",
+                  "en/app/agents",
+                  "en/app/workspaces",
+                  "en/app/models"
+                ]
+              },
+              {
+                "group": "Extensions",
+                "pages": [
+                  "en/app/skills",
+                  "en/app/mcp",
+                  "en/app/cli-tools",
+                  "en/app/lark-cli"
+                ]
+              },
+              {
+                "group": "Automation",
+                "pages": [
+                  "en/app/scheduled-tasks",
+                  "en/app/channels",
+                  "en/app/feishu"
+                ]
+              },
+              {
+                "group": "Learn more",
+                "pages": [
+                  "en/app/capabilities",
+                  "en/app/use-cases",
+                  "en/app/changelog"
+                ]
+              }
+            ]
+          },
+          {
+            "tab": "Agent Hub",
+            "groups": [
+              {
+                "group": "Get started",
+                "pages": [
+                  "en/hub/introduction",
+                  "en/hub/quickstart"
+                ]
+              },
+              {
+                "group": "Capabilities",
+                "pages": [
+                  "en/hub/agents",
+                  "en/hub/tools",
+                  "en/hub/skills",
+                  "en/hub/providers"
+                ]
+              },
+              {
+                "group": "Operations",
+                "pages": [
+                  "en/hub/deployment",
+                  "en/hub/configuration",
+                  "en/hub/security"
+                ]
+              },
+              {
+                "group": "Learn more",
+                "pages": [
+                  "en/hub/data-model",
+                  "en/hub/api-reference",
+                  "en/hub/development"
+                ]
+              }
+            ]
+          },
+          {
+            "tab": "Runtime",
+            "groups": [
+              {
+                "group": "Get started",
+                "pages": [
+                  "en/runtime/introduction",
+                  "en/runtime/quickstart"
+                ]
+              },
+              {
+                "group": "Run guides",
+                "pages": [
+                  "en/runtime/configuration",
+                  "en/runtime/runs",
+                  "en/runtime/sessions",
+                  "en/runtime/run-lifecycle"
+                ]
+              },
+              {
+                "group": "HTTP API",
+                "pages": [
+                  "en/runtime/endpoints/runs",
+                  "en/runtime/endpoints/agents",
+                  "en/runtime/endpoints/files"
+                ]
+              },
+              {
+                "group": "Integration",
+                "pages": [
+                  "en/runtime/sdk-integration"
+                ]
+              },
+              {
+                "group": "Learn more",
+                "pages": [
+                  "en/runtime/api-reference",
+                  "en/runtime/compliance"
+                ]
+              }
+            ]
+          },
+          {
+            "tab": "SDK",
+            "groups": [
+              {
+                "group": "Get started",
+                "pages": [
+                  "en/sdk/introduction",
+                  "en/sdk/quickstart"
+                ]
+              },
+              {
+                "group": "Core concepts",
+                "pages": [
+                  "en/sdk/agents",
+                  "en/sdk/query",
+                  "en/sdk/providers",
+                  "en/sdk/tools",
+                  "en/sdk/skills",
+                  "en/sdk/subagents",
+                  "en/sdk/sessions"
+                ]
+              },
+              {
+                "group": "Guides",
+                "pages": [
+                  "en/sdk/streaming",
+                  "en/sdk/examples"
+                ]
+              },
+              {
+                "group": "Reference",
+                "pages": [
+                  "en/sdk/api-reference",
+                  "en/sdk/architecture"
+                ]
+              }
+            ]
+          }
+        ],
+        "navbar": {
+          "links": [
+            {
+              "label": "GitHub",
+              "href": "https://github.com/zerone-agents",
+              "icon": "/images/icons/github-logo.svg"
+            },
+            {
+              "label": "Website",
+              "href": "https://www.zerone.run/",
+              "icon": "/images/icons/globe.svg"
+            }
+          ]
+        }
       }
     ]
   },

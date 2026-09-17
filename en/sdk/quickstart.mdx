@@ -1,0 +1,40 @@
+---
+title: "Quickstart"
+description: "Install the SDK and run your first TypeScript Agent."
+---
+
+# Run your first Agent
+
+The SDK requires Node.js 22 or later. Install it in an existing Node.js project:
+
+```bash
+npm install @zerone-agent/agent-sdk
+```
+
+Set Provider credentials:
+
+```bash
+export ZERONE_AGENT_API_KEY="your-provider-key"
+```
+
+Create `agent.ts`:
+
+```typescript
+import { createAgent } from "@zerone-agent/agent-sdk";
+
+const agent = createAgent({ model: "claude-sonnet-4-6" });
+const result = await agent.prompt("Explain the Agent loop in three points.");
+console.log(result.text);
+await agent.close();
+```
+
+Run the example:
+
+```bash
+npx tsx agent.ts
+```
+
+<Warning>The API key variable in this example is a real configuration setting. Supply its value through the environment or a secret manager; never commit it to source control.</Warning>
+
+Continue with [Agent](/en/sdk/agents), [Query](/en/sdk/query), and [Model](/en/sdk/providers).
+

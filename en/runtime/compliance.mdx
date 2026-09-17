@@ -1,0 +1,22 @@
+---
+title: "AIGC compliance"
+description: "Configure generated-content labels and audit records in Runtime."
+---
+
+# AIGC configuration
+
+Runtime offers an optional top-level `aigc` configuration. When enabled, each response includes an implicit `aigc` field and each run produces an audit record to support labeling workflows related to GB 45438-2025.
+
+Override configuration with `ZERONE_AGENT_AIGC_*` environment variables. Deployers must still conduct their own legal and compliance assessment for their region, content type, and operating entity.
+
+## Operational considerations
+
+- Identify the content producer's entity code and key ownership.
+- Protect audit integrity, access permissions, and retention periods.
+- Verify labels in both streaming and blocking responses.
+- Include key rotation in deployment procedures; never log keys.
+
+<Warning>Technical labeling does not automatically satisfy every regulatory obligation. Before launching publicly, have your organization's compliance owner confirm the configuration and presentation.</Warning>
+
+[View the complete compliance source documentation](https://github.com/zerone-agents/agent-runtime/blob/0e09d79cd935325e27644586ac13aafcbf2eeab1/docs/compliance.md)
+

@@ -1,0 +1,24 @@
+---
+title: "Files API"
+description: "Safely list and read files in the Runtime working directory."
+---
+
+# Files API
+
+The Files API browses the Runtime working directory; it does not provide arbitrary access to host files.
+
+| Method | Path | Description |
+| --- | --- | --- |
+| `GET` | `/v1/files` | List files; supports `path`, `recursive`, and `depth` |
+| `GET` | `/v1/files/content?path=<relative-path>` | Download file contents |
+| `HEAD` | `/v1/files/content?path=<relative-path>` | Read file metadata only |
+
+```bash
+curl "http://localhost:3000/v1/files?path=src&recursive=true&depth=2" \
+  -H "x-api-key: your-runtime-api-key"
+```
+
+Paths must stay within the configured working directory. Run containers with minimum filesystem permissions and do not mount credentials into directories an Agent can browse.
+
+[View the Files API source documentation](https://github.com/zerone-agents/agent-runtime/blob/0e09d79cd935325e27644586ac13aafcbf2eeab1/docs/api/files.md)
+

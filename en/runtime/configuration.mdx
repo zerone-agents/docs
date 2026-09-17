@@ -1,0 +1,35 @@
+---
+title: "Configuration"
+description: "Configure Runtime with YAML, TypeScript, and environment variables."
+---
+
+# Configuration
+
+Runtime reads `agents.yaml` by default and also supports `agent.config.ts`. YAML suits deployment-generated and static configuration; TypeScript suits configurations composed in code.
+
+```yaml
+agents:
+  - id: researcher
+    name: Research Assistant
+    model: claude-sonnet-4-6
+    systemPromptFile: ./prompts/researcher.md
+    maxTurns: 10
+    maxSessionTurns: 50
+    allowedTools: [WebFetch, WebSearch, Read]
+```
+
+`systemPrompt` and `systemPromptFile` are mutually exclusive. Relative file paths resolve from the configuration directory.
+
+## Common fields
+
+| Field | Default | Description |
+| --- | --- | --- |
+| `model` | `claude-sonnet-4-6` | Model ID |
+| `maxTurns` | `10` | Maximum turns per Agent loop |
+| `allowedTools` | All | Tool allowlist |
+| `disallowedTools` | None | Tool denylist |
+| `permissionMode` | `default` | Permission policy |
+| `mcpServers` | None | MCP server configuration |
+
+See the [source configuration documentation](https://github.com/zerone-agents/agent-runtime/blob/0e09d79cd935325e27644586ac13aafcbf2eeab1/docs/configuration.md) for all fields.
+

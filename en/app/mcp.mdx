@@ -1,0 +1,103 @@
+---
+title: "MCP"
+description: "Add MCP servers so Agents can use external Tools."
+---
+
+[Model Context Protocol (MCP)](https://modelcontextprotocol.io/) is an open standard connecting AI Agents to external Tools.
+
+It can give Zerone additional capabilities:
+
+- Filesystems: read, write, and search files.
+- Databases: query databases directly.
+- API integrations: connect GitHub, Jira, Slack, and other services.
+- Development: run tests, code checks, and dependency management.
+- Custom Tools: build the capabilities you need.
+
+## Manage MCP servers
+
+Open **MCP** in the sidebar. Two views are available.
+
+### List view
+
+Cards show each configured server's name, connection state (connected, disconnected, or error), and provided Tools.
+
+### JSON editor
+
+Edit configuration JSON directly for batch configuration or imports from other tools.
+
+## Add an MCP server
+
+1. Click **Add server** on the MCP page.
+2. Configure:
+   - **Name**: a descriptive server name.
+   - **Transport**:
+     - **stdio**: a local process communicating through standard input/output; the most common option.
+     - **SSE**: connect to a remote server with Server-Sent Events.
+     - **HTTP (Streamable)**: connect over streaming HTTP.
+   - **Command** (stdio): the server startup command. Enter the command and arguments separately, following the server's official instructions.
+   - **Arguments**: command-line arguments.
+   - **URL** (SSE/HTTP): remote server address.
+   - **Environment variables**: required variables, such as API keys.
+3. Save and check connection status and available Tools.
+
+## Use MCP Tools
+
+Once connected, a server's Tools become available to Zerone, which calls them as needed for your requests. Inspect each server's Tool list on the MCP page.
+
+## Configuration paths
+
+User-level configuration applies to all projects:
+
+```text
+~/.zerone/mcp.json
+```
+
+On Windows:
+
+```text
+%USERPROFILE%\.zerone\mcp.json
+```
+
+Project-level configuration applies only to the current conversation's working directory:
+
+```text
+<project-directory>/.zerone/mcp.json
+```
+
+Project configuration overrides global servers with the same name. The old manual's global `settings.json` path has been corrected to `mcp.json`.
+
+## Configuration format
+
+Place MCP configuration under the top-level `mcpServers` field. This example uses a demonstration URL; replace it with a server you are authorized to access.
+
+```json
+{
+  "mcpServers": {
+    "server-name": {
+      "type": "streamable_http",
+      "url": "https://example.com/mcp"
+    }
+  }
+}
+```
+
+`server-name` identifies the MCP server. Prefer lowercase letters, digits, and hyphens.
+
+## Common MCP servers
+
+| Server | Purpose |
+| --- | --- |
+| @modelcontextprotocol/server-filesystem | Filesystem access |
+| GitHub MCP server | GitHub integration |
+| Slack MCP server | Slack integration |
+| Fetch MCP server | Web fetching |
+
+Find more in the [official MCP repository](https://github.com/modelcontextprotocol/servers) and community. This table illustrates uses, not an installation package list; follow current maintainer instructions.
+
+## Troubleshooting
+
+- **Cannot connect**: check the command and required npm packages.
+- **Tools missing**: disconnect and reconnect.
+- **Permission error**: verify access to required resources.
+- **SSE/HTTP failure**: check the URL and whether the server is running.
+

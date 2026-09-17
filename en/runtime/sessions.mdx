@@ -1,0 +1,23 @@
+---
+title: "Session"
+description: "Keep multi-turn Agent context with Runtime Sessions."
+---
+
+# Manage Sessions
+
+A Session holds the context of a sequence of interactions. Reuse its identifier in subsequent requests so Runtime can pass existing messages to Agent SDK.
+
+## Endpoints
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `GET` | `/v1/sessions` | List sessions |
+| `GET` | `/v1/sessions/:id` | Get a session and its messages |
+| `DELETE` | `/v1/sessions/:id` | Delete a session |
+
+A Session is not a Run: Sessions retain multi-turn context, while a Run represents one active or completed transport execution. Cancelling a Run does not delete its Session.
+
+<Note>Runtime Sessions are intended for interaction context. For long-term auditing, retrieval, or cross-service orchestration, store business records in Hub or your persistence layer.</Note>
+
+[View session routing source](https://github.com/zerone-agents/agent-runtime/blob/0e09d79cd935325e27644586ac13aafcbf2eeab1/src/router/session.ts)
+

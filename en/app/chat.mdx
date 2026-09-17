@@ -1,0 +1,53 @@
+---
+title: "Chat"
+description: "Send requests, attach files, choose permissions, and roll back conversations."
+---
+
+Conversations are the core of Zerone: collaborate here to complete everyday tasks.
+
+![Conversation interface in the Chinese UI](/images/app/chat-1.png)
+
+## Permission controls
+
+### Session permissions
+
+Choose a permission level for each conversation:
+
+- **Default**: automatically approves low- and medium-risk operations; paths outside the workspace and high-risk operations still require confirmation.
+- **Relaxed**: automatically approves more built-in Tools within the workspace; high-risk Bash commands and operations outside the workspace still require confirmation.
+- **Full access**: allows automatic execution without individual confirmations.
+
+The selector is beside the message input. Prefer default permissions and expand access only when you understand the task's scope. Policies evolve; the original Chinese screenshot helps locate the control, but current-version behavior takes precedence.
+
+![Permission selector beside the message input](/images/app/chat-2.png)
+
+### Permission dialog
+
+Restricted operations trigger a confirmation dialog showing:
+
+- Tool name and arguments.
+- Operation description.
+- Allow and deny buttons.
+
+Review the operation and file scope before deciding. Full access skips confirmation; do not enable it merely to remove prompts.
+
+## Conversation rollback
+
+Return to an earlier point in a conversation. Each user message is a rollback point from which you can start again.
+
+![Conversation rollback controls](/images/app/chat-3.png)
+
+## Input features
+
+### Attachments
+
+Attach images or documents for screenshot or text analysis by dragging, pasting, or clicking the attachment button.
+
+### Slash commands
+
+Type `/` to open the Skill picker.
+
+### Provider switching
+
+The conversation header shows the current provider. You can switch providers mid-conversation; subsequent messages use the new one. Each conversation remembers its provider setting.
+

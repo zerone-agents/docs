@@ -1,0 +1,23 @@
+---
+title: "Introduction"
+description: "Learn about Zerone's TypeScript Agent SDK and its core abstractions."
+---
+
+# Overview
+
+Agent SDK is an open-source TypeScript SDK that runs a complete Agent loop inside a Node.js process, without an additional subprocess or CLI.
+
+It provides Agent, QueryEngine, Tool, Provider, Skill, and Session abstractions. Model requests can trigger Tools and continue reasoning until the task is complete or the turn limit is reached.
+
+## Capabilities
+
+- Anthropic and OpenAI-compatible Providers.
+- Streaming `query()` and blocking `prompt()`.
+- File, search, command, web, Skill, and subagent tools.
+- Custom Tools, MCP, hooks, permissions, and structured output.
+- Session persistence and context compaction.
+
+Use [Agent Runtime](/en/runtime/introduction) above the SDK for an HTTP service layer, or [Agent Hub](/en/hub/introduction) for a control plane.
+
+[View Agent SDK on GitHub](https://github.com/zerone-agents/agent-sdk)
+

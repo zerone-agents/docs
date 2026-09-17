@@ -1,0 +1,30 @@
+---
+title: "Runs API"
+description: "Reference for running Agents and cancelling execution."
+---
+
+# Runs API
+
+## Run an Agent
+
+`POST /v1/agents/:agentId/runs`
+
+The request body must include `message`. Choose SSE or JSON with `Accept`; for SSE block mode, set `stream: "block"` in the body.
+
+```json
+{
+  "message": "Summarize the current project",
+  "stream": "block"
+}
+```
+
+The response returns a transport identifier through `X-Run-ID`. SSE clients must handle `system`, message events, `cancelled`, errors, and `done`, then close their consumption loop after `done`.
+
+## Cancel a Run
+
+`POST /v1/runs/:runId/cancel`
+
+Cancellation is idempotent, but returns 404 after the terminal-state cache expires. See [Run lifecycle](/en/runtime/run-lifecycle) for status codes.
+
+[View the complete Runs protocol](https://github.com/zerone-agents/agent-runtime/blob/0e09d79cd935325e27644586ac13aafcbf2eeab1/docs/api/runs.md)
+

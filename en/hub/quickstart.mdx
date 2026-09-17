@@ -1,0 +1,30 @@
+---
+title: "Quickstart"
+description: "Start Agent Hub locally with Docker Compose."
+---
+
+# Start locally
+
+You need Git, Docker, and Docker Compose. This quickstart uses the repository's Compose configuration.
+
+```bash
+git clone https://github.com/zerone-agents/agent-hub.git
+cd agent-hub/quickstart
+docker compose up
+```
+
+Once the service is ready, open `http://localhost:8080`. The default `builtin` authentication guides you through creating an administrator account with the fixed username `admin` on your first visit.
+
+## After startup
+
+1. Initialize the administrator account.
+2. Configure a model provider on the Provider page.
+3. Create an Agent and bind the required Tools and Skills.
+4. Deploy or start a chat from the Agent page.
+
+<Warning>Production deployments must explicitly configure CORS, a persistent database, a shared JWT secret, and controlled object storage. Do not expose the example configuration directly to the internet.</Warning>
+
+Continue with [Provider configuration](/en/hub/providers) and [Deployment](/en/hub/deployment).
+
+[View the quickstart source](https://github.com/zerone-agents/agent-hub/tree/d41f580414f2fca364c234661e2298b602e509cb/quickstart)
+

@@ -71,7 +71,7 @@ function collectNavigationPages(value, insidePages = false, pages = new Set()) {
   return pages
 }
 
-function validateTopLevelTabs(navigation) {
+function validateTopLevelTabs(navigation, expectedTabs = requiredTabs) {
   if (!Array.isArray(navigation.tabs)) {
     fail('docs.json navigation.tabs must be a top-level array')
     return
@@ -83,16 +83,52 @@ function validateTopLevelTabs(navigation) {
     return
   }
 
-  for (const requiredTab of requiredTabs) {
+  for (const requiredTab of expectedTabs) {
     const occurrences = labels.filter((label) => label === requiredTab).length
     if (occurrences !== 1) {
       fail(`docs.json navigation.tabs must contain exactly one top-level ${requiredTab} tab`)
     }
   }
 
-  const unexpectedTabs = labels.filter((label) => !requiredTabs.includes(label))
+  const unexpectedTabs = labels.filter((label) => !expectedTabs.includes(label))
   if (unexpectedTabs.length > 0) {
     fail(`docs.json navigation.tabs contains unexpected top-level tabs: ${unexpectedTabs.join(', ')}`)
+  }
+}
+
+function validateLanguages(docsConfig) {
+  const languages = docsConfig.navigation.languages
+  if (!Array.isArray(languages) || languages.length !== 2 ||
+      languages[0]?.language !== 'zh' || languages[1]?.language !== 'en') {
+    fail('navigation.languages must contain zh then en, exactly once each')
+    return
+  }
+  if (languages[0].default !== true || languages[1].default === true) {
+    fail('Chinese must be the only default language')
+  }
+  if (docsConfig.navigation.tabs) fail('product tabs must live inside each language')
+  const localizedPages = new Map()
+  for (const entry of languages) {
+    const locale = entry.language
+    validateTopLevelTabs(entry, locale === 'zh' ? requiredTabs : ['Home', ...requiredTabs.slice(1)])
+    if (entry.navbar) validateGithubNavbar(entry)
+    const pages = collectNavigationPages(entry)
+    for (const page of pages) {
+      if (!page.startsWith(`${locale}/`)) fail(`${locale} navigation references another locale: ${page}`)
+    }
+    localizedPages.set(locale, new Set([...pages].map((page) => page.slice(3))))
+  }
+  const allRoutes = new Set([...localizedPages.get('zh'), ...localizedPages.get('en')])
+  for (const route of allRoutes) {
+    for (const locale of ['zh', 'en']) {
+      if (!localizedPages.get(locale).has(route)) fail(`${locale} navigation is missing counterpart ${route}`)
+    }
+    const source = route === 'index' ? '/' : `/${route}`
+    const destination = route === 'index' ? '/zh' : `/zh/${route}`
+    const matches = (docsConfig.redirects ?? []).filter((redirect) => redirect.source === source)
+    if (matches.length !== 1 || matches[0].destination !== destination) {
+      fail(`legacy route ${source} must redirect exactly once to ${destination}`)
+    }
   }
 }
 
@@ -212,7 +248,7 @@ function main() {
     return
   }
 
-  validateTopLevelTabs(navigation)
+  validateLanguages(docsConfig)
 
   const navigatedPages = collectNavigationPages(navigation)
   const groupLabels = collectGroupLabels(navigation)
@@ -233,12 +269,21 @@ function main() {
   const publicPages = new Set([...navigatedPages, ...intentionalPages, ...walkPublicPages()])
 
   for (const page of publicPages) {
+    if (!/^(zh|en)\//u.test(page)) fail(`public page ${page} must have a zh/ or en/ prefix`)
     if (normalizedPagePath(page).split('/').includes('api')) {
       fail(`public page ${page} must not use the Mintlify-reserved /api path segment`)
     }
   }
 
   for (const page of publicPages) {
+    const file = resolvePageFile(page)
+    if (file) {
+      const content = readFileSync(join(projectRoot, file), 'utf8')
+      const locale = page.split('/')[0]
+      for (const match of content.matchAll(/(?:\]\(|href=["'])\/(zh|en|app|hub|runtime|sdk|guides)(?:\/|[)#"'])/gu)) {
+        if (match[1] !== locale) fail(`${page} has a cross-language or unprefixed internal link: ${match[0]}`)
+      }
+    }
     if (!navigatedPages.has(page) && !intentionalPages.has(page)) {
       fail(`public page ${page} is neither navigated nor intentionally allowlisted`)
     }

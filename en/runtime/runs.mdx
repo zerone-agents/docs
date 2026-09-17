@@ -1,0 +1,26 @@
+---
+title: "Response modes"
+description: "Choose SSE or JSON responses with the Accept header."
+---
+
+# Choose a response mode
+
+`POST /v1/agents/:agentId/runs` negotiates the transport using the `Accept` header.
+
+| `Accept` | Body | Result |
+| --- | --- | --- |
+| `text/event-stream` | Default | Token-level SSE `partial_message` |
+| `text/event-stream` | `stream: "block"` | Complete-message SSE |
+| `application/json` | Default | Blocking JSON |
+
+```bash
+curl -N -X POST http://localhost:3000/v1/agents/assistant/runs \
+  -H "Content-Type: application/json" \
+  -H "Accept: text/event-stream" \
+  -d '{"message":"Explain event streams in three points"}'
+```
+
+Each execution has a UUID `runId`, available in the `X-Run-ID` response header, the first SSE `system` event, or the JSON response body.
+
+Continue with [Runs API](/en/runtime/endpoints/runs) and [Run cancellation](/en/runtime/run-lifecycle).
+

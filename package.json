@@ -6,8 +6,9 @@
     "dev": "mint dev",
     "validate:mint": "mint validate",
     "validate:links": "mint broken-links --check-anchors --check-redirects --check-snippets",
-    "validate:navigation": "node scripts/check-navigation.mjs",
-    "validate": "npm run validate:mint && npm run validate:links && npm run validate:navigation"
+    "validate:navigation": "node scripts/check-navigation.mjs && node --test scripts/*.test.mjs",
+    "validate:scripts": "tsc --allowJs --checkJs --noEmit --strict --skipLibCheck --target es2022 --module commonjs language-switch.js",
+    "validate": "npm run validate:mint && npm run validate:links && npm run validate:navigation && npm run validate:scripts"
   },
   "engines": {
     "node": ">=24.21.0 <25"

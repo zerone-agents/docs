@@ -1,0 +1,21 @@
+---
+title: "Introduction"
+description: "Learn how Agent Runtime turns Agent definitions into HTTP and SSE services."
+---
+
+# Overview
+
+Agent Runtime is Zerone's service execution layer. It loads YAML or TypeScript Agent definitions and exposes a unified interface through REST, SSE token streams, SSE block streams, and blocking JSON.
+
+Built on Agent SDK, Runtime manages sessions, subagents, file browsing, usage metrics, and transport lifecycles. Hub can deploy and manage Runtime; other clients can also call it directly.
+
+## When to use it
+
+- Let browsers, CLIs, or services call Agents over HTTP.
+- Provide consistent streaming and session interfaces.
+- Isolate Agent execution in a container or separate process.
+
+If your Agent runs only inside a Node.js application, use [Agent SDK](/en/sdk/introduction) directly.
+
+[View Agent Runtime on GitHub](https://github.com/zerone-agents/agent-runtime)
+

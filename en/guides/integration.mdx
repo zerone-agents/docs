@@ -1,0 +1,30 @@
+---
+title: "Integrate into an application"
+description: "Choose Runtime or SDK by integration boundary and verify a complete execution."
+---
+
+Before integrating, decide where the Agent runs and who handles execution events, sessions, and permissions. Never expose model keys in the browser.
+
+## Call over HTTP
+
+Runtime is usually the more direct choice for web clients, mobile apps, or non-Node.js services.
+
+1. Start the service with the [Runtime quickstart](/en/runtime/quickstart).
+2. Prepare Agent definitions and model configuration.
+3. Send a request through the [Runs API](/en/runtime/endpoints/runs).
+4. Choose a [response mode](/en/runtime/runs) and handle completion, errors, and disconnections.
+
+Ongoing conversations also require [Session management](/en/runtime/sessions). Configure server-side authentication and access boundaries before exposing the service.
+
+## Execute in Node.js
+
+Use the SDK directly to define Tools, consume streaming events, or orchestrate calls inside your process.
+
+Run the minimal example from the [SDK quickstart](/en/sdk/quickstart), then add [Tools](/en/sdk/tools) or [streaming](/en/sdk/streaming) as needed. See [Examples](/en/sdk/examples) for a learning path.
+
+## Verify a complete call
+
+Beyond successful responses, check invalid credentials, Tool failures, user interruptions, and timeouts. Record inputs, results, and errors so callers can distinguish a completed task from partial output.
+
+Add [Hub](/en/guides/team-platform) when multiple Agents need centralized configuration. A minimal SDK example does not require the full platform.
+

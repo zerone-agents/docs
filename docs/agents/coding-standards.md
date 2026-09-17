@@ -19,12 +19,12 @@ Every public page must be reachable through `docs.json` navigation or an intenti
 
 ## Language and terminology
 
-- Author first-release content in Simplified Chinese.
+- Maintain matching Simplified Chinese and English editions under `zh/` and `en/`. Translate full content, including headings, image descriptions, and examples, while preserving API names and technical behavior. Shared Chinese screenshots may be reused with an English explanation.
 - Keep product names and domain terms consistent: Agent Hub, Agent Runtime, Agent SDK, Agent, Runtime, Session, Run, Tool, Skill, and Provider.
 - Define a specialized term on first use.
 - Use English lowercase kebab-case for routes, directories, and MDX file names.
-- Use stable product prefixes: `/app/`, `/hub/`, `/runtime/`, and `/sdk/`.
-- Use `/guides/` for homepage orientation, cross-product getting-started paths, and task scenarios. Link to product documentation for configuration details instead of duplicating them.
+- Use a locale prefix followed by stable product paths: `/{locale}/app/`, `/{locale}/hub/`, `/{locale}/runtime/`, and `/{locale}/sdk/`.
+- Use `/{locale}/guides/` for homepage orientation, cross-product getting-started paths, and task scenarios. Keep internal links in the current language. Link to product documentation for configuration details instead of duplicating them.
 
 Prefer task-oriented headings and direct explanations. Reference pages should be precise; marketing claims require evidence and do not substitute for behavior descriptions.
 
@@ -59,7 +59,7 @@ Images require descriptive alt text. Store maintained assets under `images/` wit
 
 ## Mintlify and navigation
 
-- Use one Mintlify project with top-level tabs for 首页, Zerone App, Agent Hub, Runtime, and SDK.
+- Use one Mintlify project with native `navigation.languages` entries for `zh` and `en`, each with top-level tabs for 首页/Home, Zerone App, Agent Hub, Runtime, and SDK. Chinese is the default. Preserve old prefixless page URLs with explicit redirects to Chinese. Browser-language routing is deferred; do not introduce a Worker or custom redirect script without approval.
 - Keep API reference pages inside their product navigation.
 - Prefer Mintlify built-in components over custom React components.
 - Reuse a snippet only when the same maintained content appears in at least two pages.

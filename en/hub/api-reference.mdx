@@ -1,0 +1,22 @@
+---
+title: "API Reference"
+description: "Entry points for management, authentication, and chat APIs."
+---
+
+# API Reference
+
+Hub HTTP endpoints primarily use `/api/v1`. Authentication mode determines the login flow, while Hub role middleware authorizes business endpoints.
+
+## Endpoint areas
+
+| Area | Purpose | Access boundary |
+| --- | --- | --- |
+| `/api/v1/admin/*` | Agent, Tool, Skill, Provider, and deployment management | Role-based read/write access |
+| `/api/v1/cli/*` | CLI tokens and identity | `admin`, `maintainer` |
+| `/api/v1/chat/*` | Chats and sessions | Signed-in users or controlled pushback keys |
+| `/api/v1/ops/*` | Multi-organization OAuth client operations | Mounted only when `OPS_API_KEY` is set |
+
+Ops API is not mounted by default and returns 404 when unconfigured. External automation should first confirm the deployment's authentication mode and store a least-privilege token.
+
+Consult the [source API reference](https://github.com/zerone-agents/agent-hub/blob/d41f580414f2fca364c234661e2298b602e509cb/docs/api-reference.md) and recorded source commit for methods, request bodies, and status codes.
+

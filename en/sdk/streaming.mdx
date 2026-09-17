@@ -1,0 +1,29 @@
+---
+title: "Streaming"
+description: "Consume asynchronous events from agent.query() and handle interruption."
+---
+
+# Consume streaming events
+
+`agent.query()` returns an `AsyncGenerator<SDKMessage>`, with events delivered in order. Applications can progressively display assistant content, Tool calls, results, and final status.
+
+```typescript
+import { createAgent } from "@zerone-agent/agent-sdk";
+
+const agent = createAgent();
+
+for await (const event of agent.query("Write a haiku about TypeScript")) {
+  if (event.type === "assistant") {
+    for (const block of event.message.content) {
+      if ("text" in block) process.stdout.write(block.text);
+    }
+  }
+}
+
+await agent.close();
+```
+
+To cancel the current query, call `agent.interrupt()` or pass an `AbortController` at creation. Consumers must handle non-text blocks; not every assistant event contains a string.
+
+[View the streaming example](https://github.com/zerone-agents/agent-sdk/blob/41c4016be1d420a1563321473c7e2e9408ab0ab4/docs/getting-started.md)
+

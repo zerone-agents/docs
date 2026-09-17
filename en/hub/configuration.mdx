@@ -1,0 +1,34 @@
+---
+title: "Configuration"
+description: "Reference for core environment variables and authentication modes."
+---
+
+# Configuration
+
+Hub loads configuration with Viper. Environment variables have the highest precedence.
+
+## Environment variables
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `SERVER_HOST` | `0.0.0.0` | Listening address |
+| `SERVER_PORT` | `8081` | Backend port |
+| `SERVER_CORS_ORIGINS` | Allow all | Comma-separated CORS allowlist |
+| `DATABASE_URL` | None | Required MySQL DSN |
+| `DATABASE_MAX_IDLE` | `10` | Maximum idle connections |
+| `DATABASE_MAX_OPEN` | `100` | Maximum open connections |
+
+## Authentication
+
+`AUTH_MODE=builtin` uses the built-in username/password system; `AUTH_MODE=casdoor` delegates authentication to Casdoor. Hub always maintains roles locally.
+
+| Variable | Description |
+| --- | --- |
+| `AUTH_JWT_SECRET` | JWT signing key in builtin mode; replicas must explicitly share it |
+| `CASDOOR_ENDPOINT` | Casdoor service URL |
+| `CASDOOR_CLIENT_ID` | OAuth Client ID |
+| `CASDOOR_CLIENT_SECRET` | OAuth Client Secret |
+| `CASDOOR_CERTIFICATE` | JWT verification certificate |
+
+See the [source configuration documentation](https://github.com/zerone-agents/agent-hub/blob/d41f580414f2fca364c234661e2298b602e509cb/docs/configuration.md) for all variables, upgrades, and multi-tenancy.
+

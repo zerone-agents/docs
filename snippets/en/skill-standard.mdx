@@ -1,0 +1,10 @@
+Skills use **Agent Skills**, an open format initiated by Anthropic, to package task-specific instructions, scripts, and resources. See [Anthropic's introduction](https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills) for background and the [official Agent Skills specification](https://agentskills.io/specification) for the format.
+
+A Skill is a directory with `SKILL.md` as its entry point:
+
+- YAML frontmatter must contain `name` and `description`, explaining the name, purpose, and when to use it.
+- The Markdown body describes steps, considerations, and examples.
+- Optional `scripts/`, `references/`, and `assets/` directories hold scripts, reference material, templates, and other resources.
+
+The standard uses progressive loading: discover metadata first, read instructions on activation, and load supporting resources as needed. A Skill is more than a prompt template and is not the same as a callable Tool. Its operations still require the host to provide the relevant tools and permissions.
+

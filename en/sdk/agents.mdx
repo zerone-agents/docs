@@ -1,0 +1,28 @@
+---
+title: "Agent"
+description: "Choose reusable Agents, streaming Queries, and blocking Prompts."
+---
+
+# Create an Agent
+
+`createAgent()` creates a reusable Agent with Session persistence. `agent.query()` returns an asynchronous event stream, while `agent.prompt()` waits for completion and returns an aggregated result.
+
+```typescript
+import { createAgent } from "@zerone-agent/agent-sdk";
+
+const agent = createAgent({
+  agent: {
+    prompt: "You are a precise coding assistant.",
+    maxTurns: 8,
+  },
+});
+
+const result = await agent.prompt("Explain this project's entry point." );
+console.log(result.text, result.num_turns);
+await agent.close();
+```
+
+Call `close()` when finished to close MCP connections and finalize the Session. See [Query](/en/sdk/query) for request modes.
+
+[View the SDK API source documentation](https://github.com/zerone-agents/agent-sdk/blob/41c4016be1d420a1563321473c7e2e9408ab0ab4/docs/api.md)
+
