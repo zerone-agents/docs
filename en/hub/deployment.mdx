@@ -7,18 +7,45 @@ description: "Production components and launch checks for Agent Hub."
 
 A production deployment requires at least the Hub service, MySQL, object storage, and authentication configuration. To execute Agents, also connect Agent Deployer and Agent Runtime.
 
+## Image
+
+The official image is `zeroneai/agent-hub`, built multi-stage: frontend (vite) → backend (Go) → a minimal runtime layer. The final image contains only the `server` binary, `ca-certificates`, and `tzdata`.
+
+- Exposed port: `8081`
+- Health check: `GET /health`
+
+For a local quick start, see [Quickstart](/en/hub/quickstart); `quickstart/docker-compose.yml` pulls the `zeroneai/agent-hub` image by default (builtin auth mode), and `docker-compose.build.yml` is an override file for building from local source with `-f`.
+
+## Trusted proxies and audit source IPs
+
+Audit logs (`audit_logs.remote_ip`) record the source IP of every write operation. By default Hub **trusts no proxies** (direct-connection semantics): it takes the TCP peer address and ignores `X-Forwarded-For` — a safe default, but behind a reverse proxy the recorded source IP becomes inaccurate.
+
+When Hub is deployed behind a reverse proxy (Nginx, Kong, etc.), you must add the proxy subnets to `SERVER_TRUSTED_PROXIES`, otherwise audit records will only show proxy addresses:
+
+```bash
+SERVER_TRUSTED_PROXIES="10.0.0.0/8,172.16.0.0/12"
+```
+
+- A comma-separated list of CIDRs (each entry is trimmed; empty entries are discarded).
+- Unset / empty / whitespace-only = trust no proxies (not an error).
+- An invalid CIDR fails startup immediately (fail-fast): trust state cannot be guaranteed after a misconfiguration, so Hub refuses to start.
+- Only add the subnets of proxies that directly connect to Hub — `X-Forwarded-For` can be spoofed, and overly broad trust makes audit IPs forgeable.
+
 ## Launch checks
 
-- Enable persistence and backups for the database and object storage.
-- Explicitly set `SERVER_CORS_ORIGINS`.
+- Enable persistence and backups for the database and object storage (`cloud_sessions` / `cloud_messages` are user data — back them up regularly).
+- Set `PROVIDER_ENCRYPTION_KEY` to a strong random value (do not commit it to the repository).
+- Explicitly set `SERVER_CORS_ORIGINS` (do not use the default AllowAll).
+- When deployed behind a reverse proxy, set `SERVER_TRUSTED_PROXIES` to the proxy subnet CIDRs, otherwise audit log `remote_ip` records the proxy address.
 - Use the same `AUTH_JWT_SECRET` across replicas.
 - Use HTTPS and store Provider, Casdoor, and operations keys in a secret manager.
-- Restrict network access to Ops API; leave `OPS_API_KEY` unset if it is unnecessary.
+- Existing deployments that already run Casdoor **must explicitly set `AUTH_MODE=casdoor` when upgrading** — the default `builtin` disables SSO and looks like account loss (breaking change).
+- Restrict network access to the Ops API; leave `OPS_API_KEY` unset when you do not need multi-organization onboarding. When needed, register each organization's Casdoor client following the runbook in [Configuration](/en/hub/configuration).
+- Upgrade rehearsal: existing Agents must be redeployed one by one to adopt tenant-qualified deployment keys (see the three-step migration under "Agent ID, deployment key, and runtime URL" in [Configuration](/en/hub/configuration)); only when existing data cannot be attributed to a tenant automatically, temporarily set `CASDOOR_ORGANIZATION` as a one-time backfill escape hatch (remove it afterwards).
+- Approve the initial admin: created on first visit in builtin mode; in casdoor mode, a Casdoor organization admin automatically becomes an admin on login (no Hub roles need to be created in Casdoor), and all other users await role assignment after login.
+- OSS is optional as a whole (leave `OSS_ENDPOINT` empty to disable it); when enabled, make the bucket publicly readable or configure `OSS_CDN_HOST` for CDN-accelerated Skill downloads.
 - Configure a publicly reachable Hub base URL for Runtime callbacks.
 
 <Warning>Setting only `CHAT_PUSH_API_KEY` or `CHAT_PUSH_PUBLIC_URL` does not enable chat pushback. Both are required, and existing Agents must be redeployed.</Warning>
 
 See [Configuration](/en/hub/configuration) for environment variables and [Security](/en/hub/security) for security boundaries.
-
-[View the deployment source documentation](https://github.com/zerone-agents/agent-hub/blob/d41f580414f2fca364c234661e2298b602e509cb/docs/deployment.md)
-

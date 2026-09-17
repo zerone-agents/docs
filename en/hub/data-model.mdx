@@ -5,20 +5,105 @@ description: "Understand relationships among Agents, capabilities, tenants, and 
 
 # Data model
 
-Hub's core domain includes Agent, Tool, MCP server, Skill, Provider, Scene, Knowledge, Chat, and Audit.
+Hub's core domain includes Agent, Tool, MCP server, Skill, Provider, Scene, Knowledge, Chat, and Audit. All GORM entities are AutoMigrated at startup; the model definitions under `internal/domain/*/` are the source of truth for the schema.
 
-## Relationships
+## Multi-tenant conventions
 
-- An Agent links to a Provider and can bind multiple Tools, Skills, MCP servers, and subagents.
-- A Scene combines an Agent with a preset prompt as a user-facing entry point.
-- A Cloud Session contains ordered messages. Sessions are isolated by tenant, then filtered by user permissions.
-- AIGC configuration is tenant-specific and does not fall back to other tenants or shared defaults.
+- Business tables carry a `tenant_id` column (`varchar(64)`, default `''`). The tenant ID is the Casdoor organization name (casdoor mode) or `default` (builtin mode).
+- The empty string `''` is the **shared sentinel**: rows with `tenant_id=''` are global seed/builtin rows (built-in Tools, MCP servers, shared Provider presets) — readable by every tenant, writable by none (Providers use copy-on-write).
+- Name uniqueness is tenant-scoped via composite unique indexes: `uk_agents_tenant_name` (agents), `uk_tenant_key` (provider_summaries), `uk_skills_tenant_name` (skills), `uk_scenes_tenant_name` (scenes), `uk_mcp_tenant_name` (mcp_servers), `uk_tools_tenant_name` (tools), `uk_tenant_id` (aigc_configs).
+- `tools.source` (`builtin` | `custom`) and artifact fields (`file_name` / `file_url` / `file_hash` / `file_size`): a custom tool with all four artifact fields populated is `ready`, otherwise `missing`; custom tools are forced to `is_default=false`, and builtin tools are always `ready`.
 
-## Multi-tenancy
+## Entity overview
 
-Casdoor mode uses the organization name as `tenant_id`; builtin mode uses `default`. Shared seed rows use an empty-string sentinel and are read-only for all tenants. For ordinary business writes, the server must explicitly assign the request's tenant.
+```text
+agent.AgentConfig (agents) ─┬─ (N) agent.AgentSubagent → AgentConfig      (agent_subagents)
+                            ├─ (N) agent.AgentTool     → agent.Tool        (agent_tools)
+                            └─ (N) agent.AgentSkill    → skill.Skill       (agent_skills)
 
-Use migrations for cross-table changes and back up the database before upgrades.
+scene.Scene (scenes) (N) ─→ (1) agent.AgentConfig   (scene.agent_id)
 
-[View the data model source documentation](https://github.com/zerone-agents/agent-hub/blob/d41f580414f2fca364c234661e2298b602e509cb/docs/data-model.md)
+mcp.McpServer (mcp_servers) (N) ←─ (N) agent.AgentMcpServer (agent_mcp_servers)
 
+provider.ProviderSummary (provider_summaries) ─┬─ (N) provider.ProviderAttribute (provider_attributes, EAV)
+                                                └─ (N) provider.ProviderModel      (provider_models)
+
+chat.Session (cloud_sessions) (1) ─→ (N) chat.Message (cloud_messages)
+
+auth.UserIdentity (user_identities)   # casdoor mode: tenant membership table (source of truth for roles)
+auth.TenantOAuthClient (tenant_oauth_clients)  # multi-org login: org → Casdoor Application credentials
+auth.CLIToken (cli_tokens) / auth.Invite (invites) / auth.RefreshToken (refresh_tokens) / auth.User (users)
+
+aigc.Config (aigc_configs)            # strictly per-tenant: one row per operating entity
+
+audit.Log (audit_logs)                # audit trail: append-only growth table, read-only at the app layer, never auto-purged
+```
+
+Hub stores no tenant entity table — tenant identity is resolved from the request context. Knowledge also keeps no local tables: datasets and documents are managed by the multirag service, and Hub holds only gateway DTOs.
+
+## Key entities
+
+### agents (Agent configuration)
+
+The single source of Agent configuration. Notable columns: `name` (composite unique with `tenant_id`), `content_hash`, `system_prompt`, i18n fields `title` / `description` (JSON maps), Provider binding (`provider_id` / `model_id` / `model_selection_id`), `field_overrides` (JSON, secret fields AES-GCM encrypted), platform visibility (`desktop_enabled` / `mobile_enabled`), `max_session_queries`, deployment state (`runtime_port` / `deployment_status` / `deployed_at` / `runtime_token` — AES-GCM encrypted, write-only).
+
+Association tables (`agent_subagents`, `agent_tools`, `agent_skills`) use composite primary keys with `OnDelete:CASCADE`.
+
+### user_identities (tenant membership)
+
+A per-tenant membership record in casdoor mode and the source of truth for roles. `provider` + `external_id` (Casdoor user Id) is unique; `tenant_id` is the organization name; `role` is `admin` / `maintainer` / `member` (empty = pending assignment); `status` is `pending` / `active`.
+
+### tenant_oauth_clients (multi-org login)
+
+The multi-organization login mapping: primary key `org` → Casdoor Application credentials. `client_secret_enc` / `cert_enc` are AES-GCM ciphertexts; an empty `cert_enc` means verification uses the global `CASDOOR_CERTIFICATE`. `default_key` implements the "exactly one default org" invariant via a nullable unique index (`uk_default_key`): the default row stores the org name, all others are NULL.
+
+### provider_summaries + EAV children
+
+`provider_summaries` holds descriptive information (`key` + `tenant_id` composite unique, protocol, authStyle, base_url, form `fields` JSON, `locked_api_key` AES-GCM encrypted); extensible per-Provider configuration lives in `provider_attributes` (EAV: unique `(provider_id, attr_key)`, values typed by `attr_type` as string/bool/int); models are normalized rows in `provider_models` (unique `(provider_id, selection_id)`, `OnDelete:CASCADE`, including `model_type`, `context_window`, `aigc_code`).
+
+### cloud_sessions / cloud_messages
+
+Both tables carry `tenant_id` (two-level isolation: tenant, then user). Composite primary keys (`user_id + id`; messages add `session_id`). Sessions hold model/Agent binding (`model` / `model_selection_id` / `provider_id` / `agent_id` / `runtime_session_id` / `source`); messages hold role/content, `token_usage`, `feedback`, and the AIGC label (`aigc`).
+
+### aigc_configs
+
+Per-tenant AIGC content-labeling configuration (GB 45438-2025), one row per tenant (`uk_tenant_id`, no shared fallback): USCC, company name, a 27-character ContentProducer code, and `signing_key_encrypted` (never returned by any API).
+
+### audit_logs
+
+Append-only audit trail (auth / user / invite / Provider / Agent lifecycle / CLI token / AIGC writes; see [API Reference](/en/hub/api-reference) for the query API). Never auto-purged, with no update/delete API — the application layer is read-only, so plan capacity for a continuously growing table.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | BIGINT UNSIGNED, auto-increment PK | uint64; the API layer renders it as a decimal string (JS-safe) |
+| `tenant_id` | VARCHAR(64) | Tenant scoping (`default` in builtin mode) |
+| `user_id` / `user_name` | VARCHAR(64) | Actor identity, denormalized at write time |
+| `category` | VARCHAR(32) | `auth` / `user` / `invite` / `provider` / `agent` / `token` / `aigc` |
+| `action` | VARCHAR(64) | e.g. `user.update_role` |
+| `target_type` / `target_id` / `target_name` | VARCHAR(32) / VARCHAR(64) / VARCHAR(128) | Affected resource, pure-ID snapshot (no foreign key) |
+| `status` | VARCHAR(16) | `success` / `failure` / `partial` |
+| `detail` | TEXT | JSON object from a strongly typed per-action allowlist |
+| `remote_ip` / `user_agent` | VARCHAR(45) / VARCHAR(256) | Request context (trusted-proxy aware, see [Deployment](/en/hub/deployment)) |
+| `created_at` | DATETIME(6) | Write time |
+
+Composite index `idx_audit_tenant_created` (`tenant_id`, `created_at`, `id`): list queries filter by tenant and sort by `created_at DESC, id DESC` — a never-purged growth table needs one index covering both filter and sort. `category` / `action` carry auxiliary single-column indexes.
+
+### Auth-adjacent tables
+
+- `users`: builtin local accounts (bcrypt password hash, role/status).
+- `cli_tokens`: long-lived CLI tokens (`cli_<hex>`; only the SHA-256 `token_hash` is stored, unique).
+- `invites`: one-time registration links (`inv_<hex>` token hash, role, expiry, `used_at`).
+- `refresh_tokens`: opaque session tokens (`rt_<hex>`; only the SHA-256 hash is stored; revocation = row delete, rotation = delete + insert).
+
+## Secrets at rest
+
+| Column | Protection |
+| --- | --- |
+| `agents.runtime_token`, `agents.field_overrides` (secret fields) | AES-GCM (`PROVIDER_ENCRYPTION_KEY`) |
+| `provider_summaries.locked_api_key` | AES-GCM; API responses return masked values, plaintext only via the admin reveal-key endpoint |
+| `tenant_oauth_clients.client_secret_enc` / `cert_enc` | AES-GCM |
+| `aigc_configs.signing_key_encrypted` | AES-GCM; never returned by any API |
+| `cli_tokens.token_hash`, `invites.token_hash`, `refresh_tokens.token_hash` | SHA-256 (plaintext is never stored) |
+| `users.password_hash` | bcrypt |
+
+<Note>AutoMigrate runs automatically at application startup. In production, consider extracting it into a separate Job to avoid multi-replica migration races. Make cross-table changes through migrations and back up the database before upgrades.</Note>

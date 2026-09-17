@@ -5,7 +5,14 @@ description: "Entry points for management, authentication, and chat APIs."
 
 # API Reference
 
-Hub HTTP endpoints primarily use `/api/v1`. Authentication mode determines the login flow, while Hub role middleware authorizes business endpoints.
+Hub HTTP endpoints primarily use `/api/v1`. All `/api/v1/*` endpoints require `Authorization: Bearer <JWT>` (a CLI token works as a bearer token too). The authentication mode determines the login flow, while Hub role middleware authorizes business endpoints.
+
+Roles (`admin` / `maintainer` / `member`) are managed locally by Hub; see [Configuration](/en/hub/configuration). The `/api/v1/admin/*` paths are registered as two groups on the same paths:
+
+- **adminWrite** (`RequireManager` = admin + maintainer): all mutating methods (POST/PUT/PATCH/DELETE) and sensitive reads (AIGC config, agent runtime file content `files/content`, provider key reveal).
+- **adminRead** (admin + maintainer + member): non-sensitive GETs (lists, details, tools/skills/mcps/knowledge bindings, files listing, deploy status). Members are read-only.
+
+User management (`/api/v1/admin/users`, `/api/v1/admin/invites`) is admin-only (`RequireAdmin`).
 
 ## Endpoint areas
 
@@ -16,7 +23,173 @@ Hub HTTP endpoints primarily use `/api/v1`. Authentication mode determines the l
 | `/api/v1/chat/*` | Chats and sessions | Signed-in users or controlled pushback keys |
 | `/api/v1/ops/*` | Multi-organization OAuth client operations | Mounted only when `OPS_API_KEY` is set |
 
-Ops API is not mounted by default and returns 404 when unconfigured. External automation should first confirm the deployment's authentication mode and store a least-privilege token.
+The Ops API is not mounted by default and returns 404 when unconfigured. External automation should first confirm the deployment's authentication mode and store a least-privilege token.
 
-Consult the [source API reference](https://github.com/zerone-agents/agent-hub/blob/d41f580414f2fca364c234661e2298b602e509cb/docs/api-reference.md) and recorded source commit for methods, request bodies, and status codes.
+## Authentication
 
+Two interchangeable backends are selected by `AUTH_MODE` (default `builtin`):
+
+| Method | Path | Description |
+| --- | --- | --- |
+| GET | `/auth/mode` | Report the active auth mode (`builtin` / `casdoor`) |
+| GET | `/auth/login?org=<org>` | (casdoor) Redirect to the Casdoor login of the given organization. `org` omitted/blank → default org → env-global `CASDOOR_CLIENT_ID`. An unknown, unregistered org → 404, never falls back |
+| GET | `/auth/org-check?org=<org>` | (casdoor) Login precheck: validates the org before redirect (unregistered org → 404) |
+| GET | `/auth/callback` | (casdoor) OAuth callback, returns a token |
+| POST | `/auth/login` | (builtin) Username/password login |
+| POST | `/auth/setup` | (builtin) First-run setup, creates the initial `admin` account |
+| POST | `/auth/register` | (builtin) Register via a one-time invite token |
+| GET | `/auth/invite/:token` | (builtin) Invite precheck |
+| POST | `/auth/change-password` | (builtin) Change your own password |
+| GET | `/auth/userinfo` | Current user info. `tenant_id` is the authoritative field (casdoor mode = Casdoor org name; builtin mode = `default`); `org_id` is a backward-compatible same-source value |
+| POST | `/auth/refresh` | Refresh the access_token (rotation: the old refresh token is revoked) |
+| POST | `/auth/logout` | Revoke the token |
+
+## Agent (public)
+
+| Method | Path | Description |
+| --- | --- | --- |
+| GET | `/api/v1/agents/manifest` | Agent manifest (includes contentHash for client-side cache invalidation) |
+| GET | `/api/v1/agents` | Full configuration of enabled Agents |
+| GET | `/api/v1/agents/:name` | Single Agent details |
+| GET | `/api/v1/agents/:name/chat/sessions` | List chat sessions of an agent |
+| POST | `/api/v1/agents/:name/chat/sessions` | Create a chat session |
+| GET | `/api/v1/agents/:name/chat/sessions/:id/messages` | List session messages |
+| POST | `/api/v1/agents/:name/chat/sessions/:id/messages` | Send a message (SSE stream) |
+| DELETE | `/api/v1/agents/:name/chat/sessions/:id` | Delete a session |
+
+## Provider (public — for client consumption)
+
+| Method | Path | Description |
+| --- | --- | --- |
+| GET | `/api/v1/providers` | Providers of the tenant plus shared seed rows; locked API keys are returned **masked**, never in plaintext |
+| GET | `/api/v1/providers/:id` | Single Provider (same masking) |
+| GET | `/api/v1/providers/runtime-config` | Runtime-facing provider config (for Agent Runtime consumption) |
+
+Plaintext key reveal is admin/maintainer only: `POST /api/v1/admin/providers/:id/reveal-key`.
+
+## Skill (public)
+
+| Method | Path | Description |
+| --- | --- | --- |
+| GET | `/api/v1/skills` | Skill list (supports `?type=expert\|community`) |
+| GET | `/api/v1/skills/:name` | Skill details |
+| GET | `/api/v1/skills/:name/download` | Presigned download link (valid for 1 hour) |
+
+## Scene (public)
+
+| Method | Path | Description |
+| --- | --- | --- |
+| GET | `/api/v1/scenes` | Scene list |
+| GET | `/api/v1/scenes/:name` | Scene details |
+
+## Chat (regular users)
+
+| Method | Path | Description |
+| --- | --- | --- |
+| POST | `/api/v1/chat/push` | Push sessions/messages (up to 50 sessions per request, conflict detection via `updated_at`). Auth: JWT/CLI token (default) **or** `X-Chat-Push-Key: <CHAT_PUSH_API_KEY>` — in key mode, the per-session `user_name` (required) becomes `user_id`/`display_name`; the tenant comes from `org`: builtin mode ignores `org` (always `"default"`); casdoor mode uses the explicit `org`, or when omitted resolves to the registered default tenant org (400 if none is registered) |
+
+## Admin endpoints (`/api/v1/admin/*`)
+
+Covers CRUD and Probe for Agent / Tool / Skill / Scene / Provider / Knowledge / Chat. Notable members:
+
+| Method | Path | Group | Description |
+| --- | --- | --- | --- |
+| GET | `/api/v1/admin/agents/:name/deploy` | adminRead | Deployment status (runtimeUrl/apiKey included; member-readable) |
+| POST | `/api/v1/admin/agents/:name/deploy` (+ `/stop`, `/start`, DELETE) | adminWrite | Deploy / lifecycle control |
+| GET | `/api/v1/admin/agents/:name/files`, `/files/content` | read / write | Files listing is member-readable; **content is admin/maintainer only** |
+| GET×3 + DELETE | `/api/v1/admin/chat/sessions...` | adminRead | Chat history. Handler-level `chatScopeUserID` isolation: members see/delete only their own sessions (others → 404); admin/maintainer see all sessions of the tenant |
+| GET/PUT/DELETE | `/api/v1/admin/aigc/config` (+ `POST /config/rotate-key`) | adminWrite | Per-tenant AIGC content-labeling config (GB 45438-2025) |
+| GET/POST/DELETE | `/api/v1/admin/users`, `/admin/invites` | admin only | User management / invite links |
+| GET | `/api/v1/admin/audit-logs` | admin only | Audit log query — filters plus snapshot pagination, see below |
+
+### Audit logs (admin only)
+
+`GET /api/v1/admin/audit-logs` — audit trail query, admin-only (`RequireAdmin`; maintainer/member → 403). Audit logs are read-only: there is no update/delete endpoint.
+
+Query parameters:
+
+| Param | Default | Description |
+| --- | --- | --- |
+| `page` | `1` | Page number, ≥ 1; invalid → 400 |
+| `page_size` | `20` | ≥ 1, capped at 100 (values above 100 are clamped, not rejected); invalid → 400 |
+| `category` | — | Exact match: `auth` \| `user` \| `invite` \| `provider` \| `agent` \| `token` \| `aigc` |
+| `action` | — | Exact match, e.g. `user.update_role` |
+| `user` | — | Fuzzy match on `userName` / `userId` (LIKE `%…%`) |
+| `from`, `to` | — | RFC3339 timestamps; closed interval on `createdAt` (`from` ≤ t ≤ `to`); invalid → 400 |
+| `snapshotId` | — | Decimal string, optional. Snapshot-consistent pagination: omit it on the first request and the server captures the tenant-wide `MAX(id)`; echo the returned `snapshotId` on subsequent requests so items and `total` share the same `id <= snapshotId` view. `"0"` is the empty-set sentinel (the tenant has no logs). Invalid → 400 |
+
+Response (ordered `createdAt DESC, id DESC`):
+
+```json
+{"items":[{"id":"42","tenantId":"default","userId":"7","userName":"alice","category":"user","action":"user.update_role","targetType":"user","targetId":"2","targetName":"bob","status":"success","detail":{"field":"role","from":"member","to":"maintainer"},"remoteIp":"10.0.0.1","userAgent":"…","createdAt":"2026-09-10T12:00:00.123456Z"}],"total":1,"snapshotId":"42"}
+```
+
+- `id` / `snapshotId` are decimal strings: uint64 values above 2^53-1 lose precision as JS numbers — keep them as strings, never convert to number.
+- `detail` is a JSON object or `null`, shaped by a strongly typed allowlist per `action`.
+- `status` is three-state: `success` / `failure` / `partial`.
+
+## CLI tokens (`/api/v1/cli/*` — admin/maintainer only)
+
+| Method | Path | Description |
+| --- | --- | --- |
+| POST | `/api/v1/cli/issue-token` | Issue a long-lived CLI token (`cli_<hex>`; only the SHA-256 hash is stored) |
+| GET | `/api/v1/cli/tokens` | List your own tokens |
+| DELETE | `/api/v1/cli/tokens/:id` | Revoke a token |
+
+A CLI token grants the same permissions as the issuing user.
+
+## Ops API (`/api/v1/ops/*` — X-Ops-Key header)
+
+Mounted only when `OPS_API_KEY` is set. Used to register per-org Casdoor OAuth clients (multi-org login); see [Configuration](/en/hub/configuration) for the runbook.
+
+| Method | Path | Description |
+| --- | --- | --- |
+| POST | `/api/v1/ops/tenant-clients` | Upsert an org → Casdoor Application mapping |
+| GET | `/api/v1/ops/tenant-clients` | List registered orgs (no secrets returned) |
+| DELETE | `/api/v1/ops/tenant-clients/:org` | Delete a mapping (409 if it is the default and others remain; deleting a non-existent org idempotently returns 204) |
+
+## Agent ID, deployment key, and public URL
+
+Since deployer v3.1, deployed agents carry three independent identities:
+
+- **Agent ID** (bare `<name>`): the runtime agent graph identity; the Hub chat/detail proxies address runtimes at `/v1/agents/<name>` (subagents keep bare names too).
+- **Deployment key** (`<org>-<name>`): the Kong entity / deployer container key — all lifecycle addressing (get/start/stop/delete) and gateway entity naming.
+- **Public URL**: casdoor mode `https://<gateway>/<org>/<name>`; builtin mode `https://<gateway>/<name>` (no `/default` prefix; the deployment key still keeps the `default-` prefix). Without Kong, the Hub proxy serves the same paths under `/runtime`.
+
+### Provider probe example
+
+```bash
+# Test connectivity of a saved Provider
+curl -X POST http://localhost:8081/api/v1/admin/providers/1/probe \
+  -H "Authorization: Bearer $TOKEN"
+
+# Test an unsaved configuration
+curl -X POST http://localhost:8081/api/v1/admin/providers/probe \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "baseUrl": "https://api.anthropic.com",
+    "apiKey": "sk-ant-...",
+    "protocol": "anthropic",
+    "authStyle": "api_key"
+  }'
+```
+
+## Core capability endpoints quick reference
+
+| Domain | Key endpoint |
+| --- | --- |
+| **Agent** | `GET /api/v1/agents/manifest` |
+| **Tool** | `POST /api/v1/admin/tools` (multipart upload of a custom tool); `PUT /api/v1/admin/tools/:name/file` (upload/replace); `GET /api/v1/admin/tools/:name/download` |
+| **Skill** | `GET /api/v1/skills/:name/download` |
+| **Provider** | `GET /api/v1/providers` |
+| **Scene** | `GET /api/v1/scenes` |
+| **Chat** | `POST /api/v1/chat/push` |
+
+### Custom tools
+
+- Single file `.ts/.mts/.js/.mjs`, ≤ 5 MiB; the tool name comes from the default export's `name` (Hub does not execute the code; the Runtime validates it at deployment).
+- `tools.source`: `builtin` (shared read-only presets) / `custom` (tenant artifacts); custom artifact state derives `ready` | `missing`.
+- Deleting a custom tool still mounted by an Agent returns `409` plus a `data.agents` list; builtin tools reject all write operations.
+- Deploy requests send `customTools []ToolSource{name,url,hash,fileName}` to agent-deployer (custom + ready only, sorted by name; URL = `OSS_CDN_HOST` + content-addressed key).
+- `PUT /api/v1/admin/tools/:name` only accepts `title` / `description` / `descriptionEn`; other fields (such as `isDefault`) are silently ignored.
