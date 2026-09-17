@@ -5,7 +5,7 @@ description: "Configure Runtime with YAML, TypeScript, and environment variables
 
 # Configuration
 
-Runtime reads `agents.yaml` by default and also supports `agent.config.ts`. YAML suits deployment-generated and static configuration; TypeScript suits configurations composed in code.
+Runtime reads `agents.yaml` by default and also supports `agent.config.ts`. YAML suits deployment-generated and static configuration; TypeScript suits configurations composed in code. When both exist, `agent.config.ts` takes priority over `agents.yaml`.
 
 ```yaml
 agents:
@@ -16,20 +16,100 @@ agents:
     maxTurns: 10
     maxSessionTurns: 50
     allowedTools: [WebFetch, WebSearch, Read]
+
+  - id: coder
+    model: claude-sonnet-4-6
+    systemPromptFile: ./prompts/coder.md
+    maxTurns: 20
+    allowedTools: [Bash, Read, Write, Edit]
+    mcpServers:
+      github:
+        transport: stdio
+        command: mcp-server-github
+        args: ["--owner", "myorg"]
+    datasets:
+      docs: Internal knowledge base for the project
 ```
 
 `systemPrompt` and `systemPromptFile` are mutually exclusive. Relative file paths resolve from the configuration directory.
 
-## Common fields
+## Agent fields
 
-| Field | Default | Description |
-| --- | --- | --- |
-| `model` | `claude-sonnet-4-6` | Model ID |
-| `maxTurns` | `10` | Maximum turns per Agent loop |
-| `allowedTools` | All | Tool allowlist |
-| `disallowedTools` | None | Tool denylist |
-| `permissionMode` | `default` | Permission policy |
-| `mcpServers` | None | MCP server configuration |
+| Field | Required | Default | Description |
+| --- | --- | --- | --- |
+| `id` | Yes | — | Unique identifier used in API routes |
+| `name` | No | — | Display name |
+| `model` | No | `claude-sonnet-4-6` | LLM model name |
+| `systemPrompt` | No | — | Inline system prompt |
+| `systemPromptFile` | No | — | Path to a `.md` file (relative to the configuration directory) |
+| `maxTurns` | No | `10` | Maximum turns per Agent loop |
+| `maxSessionTurns` | No | Unlimited | Maximum conversation turns sent to the LLM (context window) |
+| `allowedTools` | No | All tools | Tool name allowlist |
+| `disallowedTools` | No | — | Tool name denylist |
+| `settingSources` | No | — | Which Skill directories to scan: `user` (`~/.openagent/skills/`), `project` (`<cwd>/.openagent/skills/`), `local` (no-op). All scanned Skills are exposed—no allowlist |
+| `extraUserSkillDirs` | No | — | Additional user-level Skill directories (scanned after the default directories) |
+| `mcpServers` | No | — | MCP server configuration |
+| `permissionMode` | No | `default` | Permission policy: `default`, `acceptEdits`, `bypassPermissions`, `plan`, `dontAsk`, `auto` |
+| `subagents` | No | — | Subagent definitions used by the `Task` tool |
+| `datasets` | No | — | Mapping of dataset IDs to descriptions, injected into the system prompt as a `<datasets>` block |
 
-See the [source configuration documentation](https://github.com/zerone-agents/agent-runtime/blob/0e09d79cd935325e27644586ac13aafcbf2eeab1/docs/configuration.md) for all fields.
+## Subagent fields
 
+Subagents are defined under an Agent's `subagents` key:
+
+| Field | Required | Default | Description |
+| --- | --- | --- | --- |
+| `description` | Yes | — | Short description shown to the parent Agent |
+| `prompt` | Yes | — | System prompt for the Subagent |
+| `tools` | No | All tools | Tool name allowlist |
+| `disallowedTools` | No | — | Tool name denylist |
+| `model` | No | Inherits parent | LLM model name |
+| `mcpServers` | No | — | MCP server names or `{ name, tools? }` objects |
+| `maxTurns` | No | `10` | Maximum turns per Agent loop |
+
+## TypeScript mode (agent.config.ts)
+
+TypeScript configuration is exported via `defineConfig` and can compose Tool definitions from the SDK in code:
+
+```typescript
+import { defineConfig } from "@zerone-agent/agent-runtime";
+import { defineTool } from "@zerone-agent/agent-sdk";
+
+const weatherTool = defineTool({
+  name: "GetWeather",
+  description: "Get weather for a city",
+  inputSchema: {
+    type: "object" as const,
+    properties: { city: { type: "string" } },
+    required: ["city"],
+  },
+  isReadOnly: () => true,
+  isConcurrencySafe: () => true,
+  async call(input: { city: string }) {
+    return `${input.city}: 22°C, partly cloudy`;
+  },
+});
+
+export default defineConfig({
+  server: { port: 3000 },
+  agents: [
+    {
+      id: "smart",
+      model: "claude-sonnet-4-6",
+      systemPrompt: "You are a smart assistant with weather and calculator tools.",
+      maxTurns: 15,
+      allowedTools: ["Bash", "Read", "Write", "Edit"],
+    },
+  ],
+});
+```
+
+## Configuration discovery order
+
+Runtime looks for configuration in this order:
+
+1. `--config <path>` CLI argument
+2. `agent.config.ts` in the configuration directory
+3. `agents.yaml` in the configuration directory
+4. Current working directory
+5. `~/.openagent/`

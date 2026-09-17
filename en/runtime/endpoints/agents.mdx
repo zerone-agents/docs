@@ -9,9 +9,223 @@ description: "List Runtime Agents and inspect their available capabilities."
 
 `GET /v1/agents` returns the Agents registered in this Runtime. Construct run paths using the returned stable IDs, not display names.
 
-## Get details
+## Get Agent details
 
-`GET /v1/agents/:id` returns an Agent's public configuration and available capabilities, including the loaded `availableSkills`. Skills are scanned once at startup. Restart Runtime for filesystem changes to appear in this endpoint.
+`GET /v1/agents/:agentId` returns an Agent's complete **configuration-layer + runtime-layer** information: model, tools, MCP servers, actually scanned Skills, Subagents, datasets, and more. It is built for operations, debugging, and console display.
+
+| Property | Value |
+| --- | --- |
+| Path parameter | `agentId` (string, required) |
+| Authentication | Protected by `ZERONE_AGENT_HTTP_API_KEY` / `auth.apiKey` (when configured) |
+| Content-Type | `application/json` |
+
+```bash
+curl http://localhost:3000/v1/agents/my-agent
+```
+
+With authentication enabled:
+
+```bash
+curl -H "x-api-key: your-runtime-api-key" \
+     http://localhost:3000/v1/agents/my-agent
+```
+
+### Response (200)
+
+Returns an `AgentDetail` object. Unconfigured fields (`allowedTools`, `mcpServers`, `subagents`, etc.) **do not appear in the response** (rather than appearing as `null`).
+
+Response for a minimal configuration:
+
+```json
+{
+  "id": "min",
+  "name": "min",
+  "model": "claude-sonnet-4-6",
+  "status": "ready",
+  "maxTurns": 10,
+  "hasSystemPrompt": false
+}
+```
+
+Response with Skill scan results:
+
+```json
+{
+  "id": "assistant",
+  "name": "assistant",
+  "model": "claude-sonnet-4-6",
+  "status": "ready",
+  "maxTurns": 50,
+  "hasSystemPrompt": true,
+  "permissionMode": "auto",
+  "allowedTools": ["Bash", "Read", "Write", "Edit", "Glob", "Grep", "Skill"],
+  "settingSources": ["user", "project"],
+  "availableSkills": [
+    {
+      "name": "code-review",
+      "description": "Review code changes",
+      "source": "user",
+      "location": "/home/user/.openagent/skills/code-review/SKILL.md"
+    },
+    {
+      "name": "reflection",
+      "description": "Reflect on outputs",
+      "source": "project",
+      "location": "/workdir/.openagent/skills/reflection/SKILL.md"
+    }
+  ]
+}
+```
+
+Response with MCP servers (redacted):
+
+```json
+{
+  "id": "mcp-agent",
+  "name": "MCP Agent",
+  "model": "claude-sonnet-4-6",
+  "status": "ready",
+  "maxTurns": 10,
+  "hasSystemPrompt": true,
+  "mcpServers": {
+    "github": {
+      "transport": "stdio",
+      "command": "mcp-server-github",
+      "args": ["--owner", "myorg"],
+      "env": {
+        "GITHUB_TOKEN": "***"
+      }
+    },
+    "remote": {
+      "transport": "sse",
+      "url": "https://mcp.example.com/sse",
+      "headers": {
+        "Authorization": "***"
+      }
+    }
+  }
+}
+```
+
+Response with Subagents—Subagents return only `{ description }`, not internal fields like `prompt`, `tools`, or `model`:
+
+```json
+{
+  "id": "coordinator",
+  "name": "Coordinator",
+  "model": "claude-sonnet-4-6",
+  "status": "ready",
+  "maxTurns": 10,
+  "hasSystemPrompt": true,
+  "subagents": {
+    "coder": { "description": "Write and edit code" },
+    "researcher": { "description": "Research topics on the web" }
+  }
+}
+```
+
+When an Agent's configuration fails to parse (for example, the `systemPromptFile` file is missing), `status` is `"unavailable"`, but the response is still `200` with a complete `AgentDetail`, letting upstream callers decide whether the Agent is callable:
+
+```json
+{
+  "id": "broken",
+  "name": "broken",
+  "model": "claude-sonnet-4-6",
+  "status": "unavailable",
+  "maxTurns": 10,
+  "hasSystemPrompt": false
+}
+```
+
+### Response (404)
+
+When `agentId` does not exist:
+
+```json
+{ "error": "Agent not found" }
+```
+
+## AgentDetail fields
+
+<Note>Configuration layer vs runtime layer: `settingSources` is configuration ("where to scan"), while `availableSkills` is runtime ("what was found"). Runtime derives the latter by scanning the filesystem at startup according to the former, reflecting the real list of available SKILL.md files.</Note>
+
+Always-present fields:
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | string | Agent identifier (matches the path parameter) |
+| `name` | string | Agent display name (falls back to `id` when `name` is not configured) |
+| `model` | string | LLM model name |
+| `status` | `"ready"` \| `"unavailable"` | Whether the Agent is callable |
+| `maxTurns` | number | Maximum turns of the Agent main loop (default `10`) |
+| `hasSystemPrompt` | boolean | Whether a system prompt is configured. `true` = `systemPrompt` or `systemPromptFile` is set (the file content is not read; only field presence is checked) |
+
+Optional fields (appear only when configured):
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `permissionMode` | string | Tool permission mode: `default` / `acceptEdits` / `bypassPermissions` / `plan` / `dontAsk` / `auto` |
+| `allowedTools` | string[] | Tool allowlist |
+| `disallowedTools` | string[] | Tool denylist |
+| `availableSkills` | SkillSummary[] | **Runtime layer**: the list of actually available Skills from scanning the filesystem at startup; appears only when at least 1 is found |
+| `settingSources` | (`"user"` \| `"project"` \| `"local"`)[] | **Configuration layer**: Skill scan sources: `user` → `~/.openagent/skills/`, `project` → `<cwd>/.openagent/skills/`, `local` → reserved (no-op) |
+| `extraUserSkillDirs` | string[] | Additional user-level Skill directories |
+| `mcpServers` | Record&lt;string, McpServerSummary&gt; | MCP servers, redacted |
+| `subagents` | Record&lt;string, \{ description: string \}&gt; | Subagents, containing only `description` |
+| `datasets` | Record&lt;string, string&gt; | Mapping of dataset IDs to descriptions (injected into the system prompt at runtime) |
+
+## Skill scanning and SkillSummary
+
+Skills are **entirely filesystem-based**, with no allowlist configuration. At startup, Runtime scans directories in this order:
+
+1. `settingSources: ["user"]` → `~/.openagent/skills/` + `extraUserSkillDirs`
+2. `settingSources: ["project"]` → `<cwd>/.openagent/skills/`
+
+Every scanned SKILL.md is exposed to the Agent without filtering. For same-named Skills, the one scanned later overrides the earlier one (project overrides user). Scan results are cached in the `availableSkills` field and **refresh only when Runtime restarts**—filesystem changes do not automatically appear in the detail endpoint.
+
+Fields of each `availableSkills` array element (`SkillSummary`):
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `name` | string | Skill name (from the `name` field in SKILL.md frontmatter; falls back to the containing directory name) |
+| `description` | string | Skill description (from the required `description` field in SKILL.md frontmatter) |
+| `source` | `"user"` \| `"project"` | Source layer: `user` = `~/.openagent/skills/` or `extraUserSkillDirs`; `project` = `<cwd>/.openagent/skills/` |
+| `location` | string | Absolute path of the SKILL.md file |
+
+## McpServerSummary and the redaction policy
+
+Fields shared by all MCP servers:
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `transport` | `"stdio"` \| `"sse"` \| `"http"` | Transport method |
+
+stdio-specific (optional):
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `command` | string | Start command (e.g. `npx`, `mcp-server-github`), returned as-is |
+| `args` | string[] | Command-line arguments, returned as-is |
+| `env` | Record&lt;string, string&gt; | Environment variables, **values redacted** to `"***"` (keys preserved) |
+
+sse / http-specific (optional):
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `url` | string | MCP server URL, returned as-is |
+| `headers` | Record&lt;string, string&gt; | Request headers, **values redacted** to `"***"` (keys preserved) |
+
+<Warning>The endpoint enforces redaction only on the values of `env` and `headers`. `args` and `url` are returned as-is and could theoretically carry secrets—`args` may contain inline secrets like `--token=xxx`, and `url` may contain query-string tokens (`?token=xxx`) or embedded credentials (`https://user:pass@host`). Upstream consumers should treat `args` and `url` with equal caution when displaying MCP server configuration in UIs or logs, and must not write them verbatim to logs or show them to end users.</Warning>
+
+## Subagent return scope
+
+Each Subagent returns only `{ "description": string }`—the information a parent Agent needs to choose a Subagent. Not returned: `prompt`, `tools`, `disallowedTools`, `model`, `mcpServers`, `skills`, `maxTurns`. There is currently no separate endpoint for full Subagent configuration.
+
+## Compatibility
+
+The new detail response is a strict superset of the old response (`{ id, status }`): old consumers read only the `id` and `status` fields, and the new fields do not affect their behavior. `GET /v1/agents` (Agent list) is unchanged, `POST /v1/agents/:agentId/runs` behaves the same, and the authentication mechanism is unchanged.
+
+## Authentication
 
 When an API key is enabled, every `/v1/*` request must include:
 
@@ -21,5 +235,6 @@ x-api-key: your-runtime-api-key
 
 `GET /health` requires no authentication and can be used for container probes.
 
-[View the Agent API source documentation](https://github.com/zerone-agents/agent-runtime/blob/0e09d79cd935325e27644586ac13aafcbf2eeab1/docs/api/agent-detail.md)
+## Related
 
+- [Configuration](/en/runtime/configuration): the full `agents.yaml` field reference
