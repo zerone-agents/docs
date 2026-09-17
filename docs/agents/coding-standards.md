@@ -13,7 +13,7 @@ Verify drift-prone facts against the relevant product repository in the same cha
 
 ## Public content boundary
 
-Publish user-facing documentation for Agent Hub, Agent Runtime, and Agent SDK. Keep internal plans, design specs, issue-tracker instructions, credentials, private endpoints, local machine paths, and operational secrets outside the Mintlify surface.
+Publish user-facing documentation for Zerone App, Agent Hub, Agent Runtime, and Agent SDK. Keep internal plans, design specs, issue-tracker instructions, credentials, private endpoints, local machine paths, and operational secrets outside the Mintlify surface.
 
 Every public page must be reachable through `docs.json` navigation or an intentional link. Every navigation entry must resolve to substantive content.
 
@@ -23,7 +23,8 @@ Every public page must be reachable through `docs.json` navigation or an intenti
 - Keep product names and domain terms consistent: Agent Hub, Agent Runtime, Agent SDK, Agent, Runtime, Session, Run, Tool, Skill, and Provider.
 - Define a specialized term on first use.
 - Use English lowercase kebab-case for routes, directories, and MDX file names.
-- Use stable product prefixes: `/hub/`, `/runtime/`, and `/sdk/`.
+- Use stable product prefixes: `/app/`, `/hub/`, `/runtime/`, and `/sdk/`.
+- Use `/guides/` for homepage orientation, cross-product getting-started paths, and task scenarios. Link to product documentation for configuration details instead of duplicating them.
 
 Prefer task-oriented headings and direct explanations. Reference pages should be precise; marketing claims require evidence and do not substitute for behavior descriptions.
 
@@ -58,7 +59,7 @@ Images require descriptive alt text. Store maintained assets under `images/` wit
 
 ## Mintlify and navigation
 
-- Use one Mintlify project with top-level tabs for 首页, Agent Hub, Runtime, and SDK.
+- Use one Mintlify project with top-level tabs for 首页, Zerone App, Agent Hub, Runtime, and SDK.
 - Keep API reference pages inside their product navigation.
 - Prefer Mintlify built-in components over custom React components.
 - Reuse a snippet only when the same maintained content appears in at least two pages.
