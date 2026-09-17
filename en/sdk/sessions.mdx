@@ -5,7 +5,17 @@ description: "Persist, resume, fork, and compact Agent sessions."
 
 # Manage Sessions
 
-Agents persist Sessions by default. Set `sessionId` at creation to specify an ID, use `resume` to restore an existing session, or `continue: true` to continue the most recent session.
+Agents persist Sessions by default (`persistSession` defaults to `true`). Set `sessionId` at creation to specify an ID, use `resume` to restore an existing session, or `continue: true` to continue the most recent session.
+
+## Session options
+
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `sessionId` | `string` | auto | Explicit Session ID |
+| `resume` | `string` | — | Resume Session by ID |
+| `continue` | `boolean` | `false` | Continue most recent Session |
+| `persistSession` | `boolean` | `true` | Persist Session to disk |
+| `maxSessionQueries` | `number` | — | Max queries included in LLM context; older queries trigger halved compaction |
 
 ## Common operations
 
@@ -14,12 +24,20 @@ Agents persist Sessions by default. Set `sessionId` at creation to specify an ID
 | `listSessions()` | List persisted Sessions |
 | `forkSession(id)` | Fork an existing Session |
 | `agent.clear()` | Reset the current session |
-| `agent.getMessageHistory()` | Read effective history after compaction |
-| `agent.getMessageLog()` | Read append-only audit events |
+| `agent.getMessageHistory()` | Read the engine's persistent history (post-compaction view) |
+| `agent.getMessageLog()` | Read the append-only audit log of all emitted messages |
 
-Use `agent.compact()` as context grows. By default, it preserves the last 4 user queries, with full Tool results for the last 2. Adjust this with `protectedQueries` and `toolProtectedQueries`.
+## Compact history
 
-The host application must provide locking when concurrent requests access the same Session.
+Call `agent.compact()` as context grows; the streaming variant `agent.compactStream()` emits `compact` events and persists the Session. Two independent options control how much of the recent tail survives:
 
-[View the Session API](https://github.com/zerone-agents/agent-sdk/blob/41c4016be1d420a1563321473c7e2e9408ab0ab4/docs/api.md#agent-methods)
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `protectedQueries` | `4` | Most recent user queries kept verbatim (head summarized, tail kept) |
+| `toolProtectedQueries` | `2` | Queries inside that tail that keep **full** `tool_result` payloads; older tail results are cleared |
 
+Set `toolProtectedQueries` ≥ tail size to disable tool-result pruning entirely. Omitting the parameters preserves the historical defaults (4 verbatim queries, of which the last 2 keep full tool results).
+
+Without an Agent, `compactSessionStream(opts)` / `compactSession(opts)` compact a persisted Session by `sessionId` and atomically write messages, summary, and token counters; when the host owns custom storage, use `compactMessagesStream()` / `compactMessages()` and persist the returned `messages` and `state` together. See the [API Reference](/en/sdk/api-reference) for all compaction entry points and behavior changes.
+
+<Warning>The host application must provide locking when concurrent requests access the same Session.</Warning>
