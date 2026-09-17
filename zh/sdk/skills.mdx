@@ -11,14 +11,20 @@ import SkillStandard from '/snippets/skill-standard.mdx';
 
 ## 加载方式
 
-SDK 不附带内建 Skill；可以从 `.agents/skills/<name>/SKILL.md` 加载文件系统 Skill，也可以通过 `registerSkill()` 注册程序化定义。后者是 SDK 的扩展接口，不是 Agent Skills 标准要求的交付格式。
+SDK 不附带内建 Skill。可以通过 `registerSkill(definition)` 注册程序化定义，并用 `getAllSkills()` 读取所有已注册 Skill；也可以通过 `settingSources` 从文件系统加载：
 
-标准的可选字段能否生效取决于宿主实现；不要把格式中的工具声明视为运行时权限授权。
+| 选项 | 说明 |
+| --- | --- |
+| `settingSources` | 从 `~/.agents/skills/`（`user`）和/或 `${cwd}/.agents/skills/`（`project`）加载 Skill |
+| `extraUserSkillDirs` | 额外的用户级 Skill 目录（标记为 `source='user'`） |
+
+程序化注册是 SDK 的扩展接口，不是 Agent Skills 标准要求的交付格式。标准的可选字段能否生效取决于宿主实现；不要把格式中的工具声明视为运行时权限授权。
 
 ## 配置可用性
 
-Skill 属于 Agent-local 能力，应在配置 Agent 时显式指定。
+Skill 属于 Agent-local 能力，应在配置 Agent 时显式指定：
 
-管理员或应用应明确授权需要的能力，便于审计和维护。
+- 根 Agent 使用 `agent.availableSkills`——仅根 Agent 生效、作用于运行时 Skill 注册表的 allowlist。
+- Subagent 使用 `capabilities.skills`——Agent 自有 Skill 集合，绝不从父 Agent 继承，见 [Subagent](/zh/sdk/subagents)。
 
-[查看 SDK API 文档](https://github.com/zerone-agents/agent-sdk/blob/41c4016be1d420a1563321473c7e2e9408ab0ab4/docs/api.md)
+失效的通配符和零匹配 allowlist 都会记录警告。管理员或应用应明确授权需要的能力，便于审计和维护。

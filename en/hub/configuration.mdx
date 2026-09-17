@@ -5,30 +5,221 @@ description: "Reference for core environment variables and authentication modes.
 
 # Configuration
 
-Hub loads configuration with Viper. Environment variables have the highest precedence.
+Hub loads configuration with Viper. Environment variables have the highest precedence. This page is the complete environment variable reference, including upgrade and multi-tenancy notes.
 
-## Environment variables
+## Server
 
-| Variable | Default | Description |
-| --- | --- | --- |
-| `SERVER_HOST` | `0.0.0.0` | Listening address |
-| `SERVER_PORT` | `8081` | Backend port |
-| `SERVER_CORS_ORIGINS` | Allow all | Comma-separated CORS allowlist |
-| `DATABASE_URL` | None | Required MySQL DSN |
-| `DATABASE_MAX_IDLE` | `10` | Maximum idle connections |
-| `DATABASE_MAX_OPEN` | `100` | Maximum open connections |
+| Variable | Required | Default | Description |
+| --- | --- | --- | --- |
+| `SERVER_HOST` | No | `0.0.0.0` | Listen address |
+| `SERVER_PORT` | No | `8081` | Listen port |
+| `SERVER_CORS_ORIGINS` | No | Allow all | Comma-separated CORS allowlist; **strongly recommended to set explicitly** |
+
+## Database
+
+| Variable | Required | Default | Description |
+| --- | --- | --- | --- |
+| `DATABASE_URL` | ✅ | — | MySQL DSN |
+| `DATABASE_MAX_IDLE` | No | `10` | Connection pool idle count |
+| `DATABASE_MAX_OPEN` | No | `100` | Connection pool upper limit |
+| `DATABASE_MAX_LIFETIME` | No | `3600` | Maximum connection lifetime (seconds) |
 
 ## Authentication
 
-`AUTH_MODE=builtin` uses the built-in username/password system; `AUTH_MODE=casdoor` delegates authentication to Casdoor. Hub always maintains roles locally.
+Hub ships two interchangeable auth backends, selected by `AUTH_MODE`:
 
-| Variable | Description |
-| --- | --- |
-| `AUTH_JWT_SECRET` | JWT signing key in builtin mode; replicas must explicitly share it |
-| `CASDOOR_ENDPOINT` | Casdoor service URL |
-| `CASDOOR_CLIENT_ID` | OAuth Client ID |
-| `CASDOOR_CLIENT_SECRET` | OAuth Client Secret |
-| `CASDOOR_CERTIFICATE` | JWT verification certificate |
+- **`builtin`** (default): a self-contained username/password user system. Open-source deployments work out of the box with no external identity provider. The first visit shows a setup screen to create the fixed-username `admin` account; further users are added via one-time admin-issued invite links. Roles are `admin` / `maintainer` / `member`.
+- **`casdoor`**: delegates authentication to an existing Casdoor SSO, for hosted and private deployments that already run Casdoor.
 
-See the [source configuration documentation](https://github.com/zerone-agents/agent-hub/blob/d41f580414f2fca364c234661e2298b602e509cb/docs/configuration.md) for all variables, upgrades, and multi-tenancy.
+| Variable | Required | Default | Description |
+| --- | --- | --- | --- |
+| `AUTH_MODE` | No | `builtin` | Auth backend: `builtin` or `casdoor` |
+| `AUTH_JWT_SECRET` | No | Auto-generated | JWT signing secret for builtin mode; when set explicitly it must be ≥ 32 bytes (`openssl rand -hex 32`). When empty, a random secret is generated on first start and persisted in the MySQL `system_settings` table — restarts, container recreation, and image upgrades all keep sessions valid. Ignored in casdoor mode. Multi-replica deployments must set a shared secret explicitly |
 
+### Casdoor (only when `AUTH_MODE=casdoor`)
+
+| Variable | Required | Default | Description |
+| --- | --- | --- | --- |
+| `CASDOOR_ENDPOINT` | ✅ | — | Casdoor service address |
+| `CASDOOR_CLIENT_ID` | ✅ | — | OAuth Client ID |
+| `CASDOOR_CLIENT_SECRET` | ✅ | — | OAuth Client Secret |
+| `CASDOOR_CERTIFICATE` | ✅ | — | JWT verification certificate |
+| `CASDOOR_ORGANIZATION` | No | — | Optional. Only used when upgrading from an old version whose existing data cannot be automatically attributed to a tenant, as an explicit backfill target (a one-time upgrade escape hatch; remove it after the migration). Normal operation does not consume this setting — the tenant comes from the login token's organization (owner) |
+| `CASDOOR_CALLBACK_URL` | No | — | OAuth callback URL |
+
+<Note>Roles are managed locally by Hub; the Casdoor roles claim in the JWT is ignored entirely. Casdoor only provides user identity (authentication). See the multi-tenant section below.</Note>
+
+#### Multi-tenancy and role management (casdoor mode only)
+
+- **Tenant = Casdoor organization**: the organization (owner) in the token is the tenant ID, and business data is isolated by tenant. Organizations are created and configured on the Casdoor side; Hub does not manage them.
+- **Roles are managed locally by Hub**: the source of truth for roles is the local `user_identities` tenant membership table (Role + Status pending/active); Casdoor only provides user identity. The Casdoor roles claim in the JWT is ignored entirely. The `CASDOOR_ROLE_MAPPING` / `CASDOOR_DEFAULT_ROLE` environment variables are deprecated (a warning is logged if detected; startup is unaffected); after upgrading, the `agent-hub-*` roles on the Casdoor side can be deleted manually.
+- **Pending approval for new users**: after a new user's first successful login, a pending record is created automatically and the frontend renders a "waiting for approval" page (`/auth/userinfo` and logout remain accessible; all other APIs return 403 `PENDING_APPROVAL`). Once an admin assigns a role in the user management page, the user automatically becomes active.
+- **Admin anchored to Casdoor organization admins**: local admin eligibility is two-way synced with the Casdoor organization admin flag (IsAdmin) — organization admins automatically become local admins on login/CLI identity checks; losing the organization admin flag revokes local admin back to pending. Admin appointment/demotion uses a "Casdoor first" dual write: modify Casdoor `is_admin` successfully first, then write locally.
+- **User management (admin)**: the list comes from the local membership table (disabled status is queried live from Casdoor); approval = assigning a role to a pending user (auto-activates); disable/reset-password pass through to Casdoor; admins obtain a one-time OAuth authorization login link for their organization (`/api/v1/admin/users/login-url`, carrying the org's client_id + PKCE) in the user management page to guide new users through the Casdoor login/registration flow. Invite-based endpoints are only available in builtin mode.
+- **Upgrade guide (breaking)**: after upgrading to this model, all existing users become pending; a Casdoor organization admin automatically becomes an admin on login and then assigns roles to other users one by one. For business data, existing agents / providers / AIGC configs are backfilled automatically on upgrade — **no configuration needed**; the backfill tenant is inferred from `user_identities` (if exactly one organization has logged in, it is inferred as that organization); chat records are backfilled to each user's tenant via the `user_id → user_identities` mapping, with unmapped records falling back to the inferred tenant. Only when existing data cannot be attributed automatically (`user_identities` is empty or contains multiple organizations) does startup fail with guidance to **temporarily** set `CASDOOR_ORGANIZATION` to specify the backfill target; remove it after this one-time migration.
+- **Known limitations**:
+  - JWTs have no revocation channel: after an admin is demoted on the Casdoor side, their unexpired access tokens remain valid until expiry; CLI tokens are corrected via the identity cache within at most 5 minutes.
+  - The user list only shows users who have logged in (the list data source is the local membership table, not a pass-through to Casdoor).
+- **Deployment requirement**: the Casdoor Application used by Hub needs user management permissions in its organization (read/write users, organization admin flag).
+
+##### Data isolation semantics
+
+Business tables (agents / cloud_sessions / cloud_messages / provider_summaries / tools / mcp_servers / skills / scenes / aigc_configs) all carry a `tenant_id` column and are isolated by tenant:
+
+- **tenant_id = Casdoor organization name**: consistent with the organization (owner) in the login token; always `default` in builtin mode.
+- **Sentinel convention**: the default value of the `tenant_id` column is the empty string `''` (shared sentinel) — writes are explicitly stamped with the request tenant in code rather than relying on the database default; the empty string is only valid on shared rows (builtin/seed data).
+- **Builtin/seed data is globally shared**: builtin tools, MCP servers, skills, scenes, and shared provider seed rows have an empty-string `tenant_id` (globally shared rows) — readable by every tenant, modifiable by none; when a tenant edits a shared provider, it is copied on write into a tenant-owned row before the change, leaving the shared row untouched.
+- **Existing data backfill**: when upgrading from an old version, the startup migration backfills existing business data to its owning tenant (builtin mode → `default`; casdoor mode → the single organization inferred from `user_identities`, overridable with `CASDOOR_ORGANIZATION`). Normal operation depends on no organization configuration; `CASDOOR_ORGANIZATION` exists only as a one-time upgrade escape hatch when existing data cannot be attributed automatically (0 or multiple organizations have logged in).
+- **Same-named resources coexist across tenants**: former global unique constraints (such as `uk_name` on agents and `uk_key` on provider_summaries) have been changed to `(tenant_id, name)` / `(tenant_id, key)` composite unique indexes — different tenants may each hold an agent with the same name or a provider with the same key.
+- **Two-level isolation for chat data**: cloud_sessions / cloud_messages are isolated by tenant first, and session lists are further isolated by user within a tenant (members only see their own sessions; admin/maintainer see all sessions of the tenant).
+- **AIGC config is strictly per-tenant**: each tenant configures its own aigc_configs row (ContentProducer code, etc.); unconfigured tenants get no AIGC label injection, and there is no cross-tenant shared default fallback. Write operations (Save / RotateKey / Delete) only affect the tenant's own row and are rejected when tenant identity is missing (an empty tenant context outside builtin mode). On upgrade, legacy shared rows from the "one global config" era are attributed to the backfill tenant (explicitly specified or the single inferred tenant); if that tenant already has its own saved config, the legacy shared row is discarded and the tenant's own config is kept.
+- **Knowledge MCP chain (runtime token)**: when accessing the knowledge base with a runtime token, the tenant is taken from the TenantID of the matched agents row, independent of the operator.
+- **Kong reconciliation is global**: the background Kong route reconciliation task scans the full table (agent IDs are globally unique) and is not affected by tenant isolation filters.
+
+#### Role permission matrix
+
+The admin console (`/api/v1/admin/*`) opens by role as follows (semantics are identical in builtin and casdoor modes):
+
+| Permission | admin | maintainer | member |
+| --- | --- | --- | --- |
+| User management (user list/approval/invites/password reset) | ✅ | — | — |
+| Admin writes (create/edit/delete agent, tool, MCP, skill, scene, provider, knowledge base) | ✅ | ✅ | — |
+| Sensitive reads (AIGC config and keys, agent runtime file content) | ✅ | ✅ | — |
+| Non-sensitive GETs (agent/tool/MCP/skill/scene/provider/knowledge base lists and details, deploy status `deploy`) | ✅ | ✅ | ✅ |
+| Chat history sessions (view/delete) | ✅ All sessions | ✅ All sessions | ✅ Own sessions only |
+| Regular chat (public `/agents` chat endpoints) | ✅ | ✅ | ✅ |
+| CLI token self-management (`/cli`) | ✅ | ✅ | — |
+
+Key points:
+
+- **Member read-only boundary**: members can read non-sensitive admin console data (lists/details/knowledge base/deploy status `deploy`, including runtimeUrl/apiKey), but admin writes (POST/PUT/PATCH/DELETE, including probe and deploy start/stop) and sensitive reads (AIGC config with keys, agent runtime file content `files/content`) still return 403 — the middleware is the permission wall; hiding frontend buttons is UX only. Exception: members can delete their own chat sessions.
+- **Chat sessions isolated by user**: members can only view/delete their own chat sessions; admin/maintainer can see and manage all sessions.
+- **User management is admin-only**: approval/role assignment/invites/password reset remain admin-exclusive (`RequireAdmin`).
+- **Paths unchanged**: everything stays under `/api/v1/admin/*`, registered internally in write (admin/maintainer) / read (admin/maintainer/member) groups.
+- **CLI token tightening**: `/api/v1/cli` is admin/maintainer only (member → 403); it is not part of the `/admin` surface but is guarded by the same role middleware. Tokens previously issued to members are not actively revoked but cannot be renewed after natural expiry.
+- **Member deploy button**: members see the deploy button on the Agent page; inside the dialog only "Chat" is available, and other action buttons are disabled.
+
+## Operations (Ops API)
+
+Auth switches for the operations endpoints (`/api/v1/ops/*`, currently used for multi-org OAuth client registration; see the runbook below):
+
+| Variable | Required | Default | Description |
+| --- | --- | --- | --- |
+| `OPS_API_KEY` | No | — | Ops API auth key. **Empty (default) = ops endpoints are not mounted**; requests to `/api/v1/ops/*` are equivalent to 404. When set, all requests must carry the `X-Ops-Key: <OPS_API_KEY>` header to pass; otherwise they are rejected. Configure only when onboarding new organizations |
+| `CHAT_PUSH_API_KEY` | No | — | Dedicated push key for `/api/v1/chat/push`. **Empty (default) = the X-Chat-Push-Key channel is disabled** and push uses JWT/CLI auth only; when set, requests carrying the `X-Chat-Push-Key: <CHAT_PUSH_API_KEY>` header may use this channel (session ownership is determined by the per-session `user_name`/`org` in the request body, with `user_name` required; `org` semantics by mode: **builtin ignores the field and always lands on `default`**; **casdoor uses the explicit value, and when omitted resolves to the default-row org in tenant_oauth_clients** — pushes without `org` return 400 when no default row is registered). **When set together with `CHAT_PUSH_PUBLIC_URL`, deploying an agent writes the pushback config via the deployer into the runtime's agents.yaml `hub` section** (see below). Independent of `OPS_API_KEY`; a leak of one does not affect the other. Use a high-entropy random value of ≥ 32 bytes, managed in a secret manager |
+| `CHAT_PUSH_PUBLIC_URL` | No | — | Hub's own externally reachable base URL (e.g. `https://console.example.com`, **bare base without a path** — the runtime appends `/api/v1/chat/push` itself). When set together with `CHAT_PUSH_API_KEY`, newly deployed agent runtimes enable chat record pushback, and Hub also delivers **the agent's deployment tenant as the trusted org** (always `default` in builtin; the deployment-time tenant in casdoor): the runtime stamps pushed sessions with this tenant, and the `X-Org` header has been removed from the runtime and cannot influence the destination. **Chats proxied by Hub itself are not pushed back** (Hub records them itself; the runtime skips automatically without identity headers). Setting only one of the two = no pushback config delivered (pushback off, backward compatible). Existing agents must be redeployed to carry this config (including org). External callers hitting the runtime directly only need to carry `X-User-Name` (the session-owning user) |
+
+<Warning>Requirements for the trusted `hub.org` to take effect: Hub ≥ v2.1.5 + agent-deployer ≥ v2.2.0 (supports `HubConfig.org`) + agent-runtime ≥ 2.2.0 (reads org from config; the `X-Org` header has been removed), plus redeployment of existing agents. Older components silently ignore the `org` field — if a runtime < 2.2.0 is still running in the chain, it still honors `X-Org`, and pushback without an org falls back to Hub's default tenant resolution (which may misattribute under multi-tenant casdoor). Finish the upgrade and redeploy existing agents.</Warning>
+
+### Multi-organization onboarding runbook (casdoor mode only)
+
+Single-organization deployments (one Casdoor organization = one tenant) **require no action**: when the tenant client table is empty, Hub falls back to the env-global `CASDOOR_CLIENT_ID` / `CASDOOR_CLIENT_SECRET` / `CASDOOR_CERTIFICATE`, behaving exactly like older versions. Follow the three steps below only when a second or later organization (tenant) needs to log in through its own Casdoor Application.
+
+#### Step 1: Create the organization and application in Casdoor
+
+For each organization (e.g. `acme`), in Casdoor:
+
+1. Create the organization `acme` (the organization is the tenant; business data is isolated by organization).
+2. Create a Casdoor Application under that organization, set its callback (redirect URL) to Hub's global callback `CASDOOR_CALLBACK_URL` (no per-org callback needed), and record its Client ID / Client Secret.
+3. No need to create `agent-hub-admin` / `agent-hub-maintainer` / `agent-hub-member` roles — Hub's roles are governed by the local membership table (`user_identities`); Casdoor-side roles are not consumed (Casdoor only provides user identity, and **Casdoor organization admins are automatically synced as local admins**). If older versions created these roles in Casdoor, they can be deleted manually.
+
+#### Step 2: Register the tenant client via the Ops API
+
+First configure `OPS_API_KEY` on the Hub side and restart, then:
+
+```bash
+curl -X POST https://<hub>/api/v1/ops/tenant-clients \
+  -H "X-Ops-Key: <OPS_API_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{"org":"acme","clientId":"...","clientSecret":"..."}'
+```
+
+Field notes: `org` = Casdoor organization name (i.e. the tenant ID); `cert` is optional and only needed when the organization uses a **verification certificate independent of the global `CASDOOR_CERTIFICATE`** (PEM plaintext; when non-empty it must be a valid PEM certificate starting with `-----BEGIN CERTIFICATE-----`, otherwise 400); `isDefault` is optional.
+
+**Org naming constraint**: organization names must match `^[a-z][a-z0-9]{0,62}$` (start with a lowercase letter, lowercase letters and digits only, at most 63 characters); **hyphens, uppercase letters, underscores, etc. are not allowed** — invalid names return 400. The reason: organization names are used to compose the deployment key `<org>-<agent>` and the runtime URL path segment `/<org>/<agent>` (see "Agent ID, deployment key, and runtime URL" below), while agent names themselves allow hyphens — if orgs also allowed hyphens, `(org "a", agent "b-c")` and `(org "a-b", agent "c")` would produce the same deployment key, creating cross-tenant overwrite/deletion ambiguity. Already-registered existing organizations are unaffected and need no migration.
+
+Default tenant semantics (invariant: **exactly one**):
+
+- **The first row automatically becomes default**: the first registered record automatically gets `isDefault=true`.
+- Leaving the organization input on the login page **blank** (or visiting without an `org` parameter) uses the default row.
+- **Switching the default**: explicitly pass `"isDefault":true` on a new row (atomic switch; the old default is automatically demoted).
+- **Demotion protection**: demoting the current default (when adding a non-default row) while other rows remain → 409; **deleting the default row** while other rows remain → 409 (the response includes migration guidance: switch the default to another organization first). Deleting the default when it is the last row is allowed; deleting a non-existent org idempotently returns 204.
+
+Management query: `GET /api/v1/ops/tenant-clients` (returns org / clientId / isDefault / hasCert / timestamps, **never secrets**); delete a registration: `DELETE /api/v1/ops/tenant-clients/<org>` (default row with other rows remaining → 409; deleting a non-existent org idempotently returns 204).
+
+#### Step 3: Distribute the organization-specific login link
+
+Distribute to members of that organization: `https://<hub>/login?org=acme`
+
+- An organization input appears in the "More" collapsible section of the login page (rendered only when multi-org configuration exists); members can also enter the organization name manually.
+- First-time logins from organization users automatically create pending records (awaiting admin approval and role assignment); Casdoor organization admins automatically become admins of that tenant on login.
+- Refresh tokens after login resolve the corresponding organization credentials from the token's owner — **no extra configuration needed**.
+
+#### Resolution chain and boundary behavior
+
+- **Explicit unregistered org → 404, never falls back**: `?org=xxx` naming a non-existent/unregistered organization fails the login precheck on the spot and never falls back to the default.
+- **Blank / no parameter → default row → env-global**: when the default row does not exist (empty table), Hub falls back to the env `CASDOOR_CLIENT_ID` (zero-change for existing single-organization deployments).
+
+### Agent ID, deployment key, and runtime URL
+
+Since the deployer v3.1 contract, an agent's three identities are **independent**:
+
+| Identity | Form | Purpose |
+| --- | --- | --- |
+| **Agent ID** | Bare `<name>` | Runtime agent graph and chat semantics; Hub's chat/detail proxies address runtimes at `/v1/agents/<name>` with the bare name (subagents keep bare names too) |
+| **Deployment key** | `<org>-<name>` | Deployer container/data directory/lifecycle addressing (Get/Start/Stop/Delete); Kong service/route entity names (with an `agent-` prefix, e.g. `agent-acme-general`) |
+| **Public URL** | casdoor: `/<org>/<name>`; builtin: `/<name>` | Kong routes and, without Kong, Hub proxy paths (`/runtime` prefix); builtin does not expose the internal `default` tenant name, but the deployment key still keeps the `default-<name>` form |
+
+- **The database still stores bare names** (`agents.name`, etc.); tenant ownership is expressed by the `tenant_id` column, and the deployment key is only composed at the deploy/gateway layer.
+- **Chain version requirements**: agent-deployer ≥ **v3.1.0** (mandatory deploymentKey split; Hub probes capability before deployment, and old deployers are explicitly rejected with 503) + agent-runtime ≥ v2.6.1 + agent-sdk ≥ v3.1.0.
+- **Upgrade order**: deployer v3.1.0 → Hub → **mandatory redeployment of existing Agents** (the prefixed root ID in the runtime graph must be redeployed back to the bare ID; chat/details returning 404 for old agents before redeployment is expected). Existing `<org>-<name>` containers and data directories **need no migration**.
+- **Automatic builtin Kong route migration**: after the upgrade, the first reconciliation cycle (~300s) converges `/default/<name>` routes to `/<name>`; without Kong, public URLs change from `/runtime/default/<name>` to `/runtime/<name>` (no redirect; callers must update).
+
+## OSS (S3 / MinIO)
+
+| Variable | Required | Default | Description |
+| --- | --- | --- | --- |
+| `OSS_ENDPOINT` | No | — | S3 / MinIO endpoint. **Empty = OSS disabled as a whole** (the service starts normally; only file upload/download features are degraded) |
+| `OSS_REGION` | No | `us-east-1` | S3 region |
+| `OSS_BUCKET` | Required when OSS is enabled | — | Bucket name (missing while `OSS_ENDPOINT` is non-empty causes a startup error) |
+| `OSS_ACCESS_KEY` | Required when OSS is enabled | — | S3 Access Key |
+| `OSS_SECRET_KEY` | Required when OSS is enabled | — | S3 Secret Key |
+| `OSS_FORCE_PATH_STYLE` | No | `false` | Must be set to `true` for MinIO |
+| `OSS_CDN_HOST` | No | — | Domain prefix for Skill file downloads. **When set**: the `/skills` list and `/skills/:name/download` endpoints return permanent CDN URLs; **when unset**: the list URL field is empty, and the download endpoint falls back to a 1-hour valid OSS presigned URL |
+
+## Provider encryption
+
+| Variable | Required | Default | Description |
+| --- | --- | --- | --- |
+| `PROVIDER_ENCRYPTION_KEY` | ⚠️ | — | Encryption key for Provider API keys (32 bytes hex). **If not set, keys are stored unencrypted** — only acceptable for development environments |
+
+Generate an encryption key:
+
+```bash
+openssl rand -hex 32
+```
+
+See [Provider configuration](/en/hub/providers) for details.
+
+## Agent Deployer
+
+| Variable | Required | Default | Description |
+| --- | --- | --- | --- |
+| `AGENT_DEPLOYER_URL` | ✅ | — | agent-deployer service base address, e.g. `http://agent-deployer:8080` (no `/api/v1` suffix — the client appends API paths itself) |
+| `AGENT_DEPLOYER_API_KEY` | No | — | agent-deployer authentication Bearer token |
+| `AGENT_DEPLOYER_PUBLIC_HOST` | No | Parsed from `AGENT_DEPLOYER_URL` | Host for browser access to the runtime |
+| `AGENT_RUNTIME_API_KEY` | ⚠️ | — | **Deprecated / kept for compatibility**. The Runtime Token is now generated by Hub at deployment time and stored encrypted in `agents.runtime_token`; this variable is currently unused, retained only as a config entry |
+
+**Agent graph deployment protocol**: when deploying an Agent, Hub delivers the complete Agent graph to agent-deployer — `rootAgentId + agents[]`, with subagents as pure id references; each Agent carries its own complete capabilities (no inheritance, no fallback to parent config), and runtime-global fields like `maxSessionQueries` are carried only by the root. Since deployer v3.1, `rootAgentId` is the bare Agent ID and tenant qualification moved to the separate `deploymentKey` field. Chain version requirements: **agent-deployer ≥ v3.1.0 (Hub probes and rejects old versions before deployment) + agent-runtime ≥ v2.6.1 + agent-sdk ≥ v3.1.0**; after upgrading Hub, **redeploy existing Agents**.
+
+## Multirag (knowledge base)
+
+| Variable | Required | Default | Description |
+| --- | --- | --- | --- |
+| `MULTIRAG_BASE_URL` | Required for the KB module | — | multirag service address, e.g. `http://multirag:8000`; if missing, the service still starts and knowledge base APIs return 503 |
+| `KNOWLEDGE_MCP_URL` | Required when agents use knowledge bases | — | Hub's full knowledge base MCP address; it must include `/api/v1/knowledge/mcp` and be reachable from agent-runtime containers (for example `http://<hub-host>:8081/api/v1/knowledge/mcp`; do not mistakenly use `localhost` inside a container). At startup it is automatically written into or backfills the builtin `knowledge` MCP; after changing it, restart Hub and redeploy Agents |
+| `MULTIRAG_API_KEY` | Required for the KB module | — | Bearer token for the Hub service account to access multirag; not exposed to the browser |
+| `MULTIRAG_TIMEOUT_SECONDS` | No | `30` | Timeout for Hub calling standard multirag APIs |
+| `MULTIRAG_UPLOAD_TIMEOUT_SECONDS` | No | `3600` | Timeout (seconds) for Hub streaming document uploads to multirag |
+
+<Note>Large file uploads are streamed from the browser to multirag and are not buffered entirely within Hub. The reverse proxy or Kong Route in production must also permit the target file size, disable full-request-body buffering, and set upstream timeouts to no less than `MULTIRAG_UPLOAD_TIMEOUT_SECONDS`.</Note>

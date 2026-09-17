@@ -5,7 +5,7 @@ description: "Choose reusable Agents, streaming Queries, and blocking Prompts."
 
 # Create an Agent
 
-`createAgent()` creates a reusable Agent with Session persistence. `agent.query()` returns an asynchronous event stream, while `agent.prompt()` waits for completion and returns an aggregated result.
+`createAgent(options)` creates a reusable Agent with Session persistence. `agent.query()` returns an asynchronous event stream, while `agent.prompt()` waits for completion and returns an aggregated result.
 
 ```typescript
 import { createAgent } from "@zerone-agent/agent-sdk";
@@ -22,7 +22,35 @@ console.log(result.text, result.num_turns);
 await agent.close();
 ```
 
-Call `close()` when finished to close MCP connections and finalize the Session. See [Query](/en/sdk/query) for request modes.
+## Agent definition
 
-[View the SDK API source documentation](https://github.com/zerone-agents/agent-sdk/blob/41c4016be1d420a1563321473c7e2e9408ab0ab4/docs/api.md)
+The `agent` option accepts an `AgentDefinition` describing the main Agent's behavior and capabilities:
 
+| Field | Description |
+| --- | --- |
+| `prompt` | System prompt |
+| `appendPrompt` | Content appended to the system prompt |
+| `maxTurns` | Maximum turns (default `10`) |
+| `capabilities` | Agent-local capability bundle (`connectionTools` / `customTools` / `skills` / `allowedTools` / `disallowedTools`) — see [Subagent](/en/sdk/subagents) |
+| `availableSkills` | Root-only allowlist over the runtime Skill registry |
+
+Stale wildcards, zero-match allow-lists, and zero-tool Agents all log warnings.
+
+## Agent methods
+
+| Method | Description |
+| --- | --- |
+| `agent.query(prompt)` | Streaming query, returns `AsyncGenerator<SDKMessage>` |
+| `agent.prompt(text)` | Blocking query, returns `Promise<QueryResult>` |
+| `agent.getMessageLog()` | Append-only audit log of all emitted messages |
+| `agent.compactStream()` | Manually compact current history (protected tail), streams `compact` events, persists Session |
+| `agent.compact()` | Non-streaming wrapper for `compactStream()` |
+| `agent.getMessageHistory()` | Engine's persistent history (post-compaction view) |
+| `agent.clear()` | Reset Session |
+| `agent.interrupt()` | Abort current query |
+| `agent.setModel(model)` | Change model mid-session |
+| `agent.setPermissionMode(mode)` | Change permission mode |
+| `agent.getApiType()` | Get current API type |
+| `agent.close()` | Close MCP connections, persist Session |
+
+Call `close()` when finished to close MCP connections and finalize the Session. See [Query](/en/sdk/query) for request modes and the [API Reference](/en/sdk/api-reference) for all configuration options.

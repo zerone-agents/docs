@@ -5,9 +5,154 @@ description: "Configure generated-content labels and audit records in Runtime."
 
 # AIGC configuration
 
-Runtime offers an optional top-level `aigc` configuration. When enabled, each response includes an implicit `aigc` field and each run produces an audit record to support labeling workflows related to GB 45438-2025.
+Runtime offers an optional top-level `aigc` configuration. When enabled, each response includes an implicit `aigc` field and each run produces an audit record to support labeling workflows related to GB 45438-2025, the Chinese national standard for labeling AI-generated content.
 
 Override configuration with `ZERONE_AGENT_AIGC_*` environment variables. Deployers must still conduct their own legal and compliance assessment for their region, content type, and operating entity.
+
+## Implicit label field structure
+
+When enabled, Runtime injects an implicit label object that conforms to GB 45438-2025:
+
+```json
+{
+  "Label": "1",
+  "ContentProducer": "<27-character service provider code>",
+  "ProduceID": "20260723103000-a1b2c3d4e5f6",
+  "ReservedCode1": "",
+  "ContentPropagator": "",
+  "PropagateID": "",
+  "ReservedCode2": ""
+}
+```
+
+| Field | Required | Description |
+|-------|----------|-------------|
+| `Label` | Yes | `1`=AI-generated; `2`=possibly; `3`=suspected |
+| `ContentProducer` | Yes | 27-character service provider code (see encoding rules below) |
+| `ProduceID` | Yes | Globally unique identifier for each run |
+| `ReservedCode1` | No | SHA-256 signature of the metadata, written when `signingKey` is configured, for tamper protection |
+| `ContentPropagator` | Required when propagating | Backfilled by the downstream platform |
+| `PropagateID` | Required when propagating | Backfilled by the downstream platform |
+| `ReservedCode2` | No | Reserved |
+
+### ContentProducer encoding rules (27 characters)
+
+Per the companion practice guide on service provider coding rules:
+
+| Positions | Length | Meaning | Value |
+|-----------|--------|---------|-------|
+| 1–2 | 2 | Label format code | Fixed `00` |
+| 3 | 1 | Entity type | `1`=organization |
+| 4 | 1 | Entity binding method | `1`=unified social credit code |
+| 5–22 | 18 | Entity code | Unified social credit code of the entity operating this service |
+| 23 | 1 | Service type | `1`=generation/synthesis service |
+| 24–27 | 4 | Model/application code | Assigned by the operating entity, differentiated by upstream model |
+
+`ContentProducer` binds to the operating entity (positions 1–23 never change); model information is differentiated through positions 24–27. Switching upstream models only changes the last 4 characters, and audit logs can identify the upstream model through those 4 characters.
+
+<Note>`ContentProducer` must use the code of the entity operating this service, not the upstream model provider's code—the determining factor is "who serves AI content through the API", not "whose model it is". Upstream provider information is retained only as supporting compliance evidence.</Note>
+
+### ProduceID generation rules
+
+Format: `YYYYMMDDHHmmss-<first 12 characters of a UUIDv4>`. The timestamp keeps it human-readable; the UUID segment guarantees global uniqueness, for example `20260723103000-a1b2c3d4e5f6`.
+
+Each run produces one audit record with this minimal field set:
+
+| Field | Description |
+|-------|-------------|
+| `produceId` | Primary key |
+| `createdAt` | Generation time |
+| `agentId` | Owning Agent |
+| `sessionId` | Session ID |
+| `model` | Model name |
+| `callerId` | Caller identity (inferred from API key or header) |
+| `usage` | Token usage |
+| `contentHash` | SHA-256 of the output text (for after-the-fact comparison) |
+
+## Label injection points
+
+The implicit label is injected at three points. Streaming responses use dual anchors at the head and tail of the stream to tolerate mid-stream disconnects:
+
+<Tabs>
+  <Tab title="SSE stream head">
+    The SSE `system` init event carries the label:
+
+    ```json
+    {
+      "type": "system",
+      "subtype": "init",
+      "sessionId": "...",
+      "agentId": "...",
+      "aigc": { "Label": "1", "ContentProducer": "...", "ProduceID": "..." }
+    }
+    ```
+  </Tab>
+  <Tab title="SSE stream tail">
+    The SSE `result` event carries the same label and is the most important forensic anchor:
+
+    ```json
+    {
+      "type": "result",
+      "subtype": "success",
+      "text": "...",
+      "usage": {},
+      "aigc": { "Label": "1", "ContentProducer": "...", "ProduceID": "..." }
+    }
+    ```
+  </Tab>
+  <Tab title="Blocking JSON">
+    A blocking response (`stream: false`) carries the same label at the top level of the JSON body:
+
+    ```json
+    {
+      "sessionId": "...",
+      "text": "...",
+      "usage": {},
+      "numTurns": 3,
+      "durationMs": 1234,
+      "aigc": { "Label": "1", "ContentProducer": "...", "ProduceID": "..." }
+    }
+    ```
+  </Tab>
+</Tabs>
+
+## Explicit labeling
+
+Explicit labeling does not pollute the response text. Instead, the structured hint field `aigcExplicitHint: true` is emitted, and downstream consumers use it to render an "AI-generated" badge or end-of-text notice in the UI.
+
+<Note>Appending an "AI-generated" sentence to the end of the text breaks structured output such as tool calls and code blocks, and is not recommended.</Note>
+
+## Configuration
+
+```yaml
+aigc:
+  enabled: true                         # Default false; local development is not forced to enable it
+  contentProducer: "<27-character code>" # Positions 1-23 are the entity segment; positions 24-27 are the model code
+  label: "1"                            # Default "1"
+  serviceName: "agent-runtime"          # Used in logs
+  produceIdPrefix: ""                   # Optional; distinguishes instances in multi-instance deployments
+  signingKey: ""                        # Optional; when set, signs metadata with SHA-256 into ReservedCode1
+  explicitHint: true                    # Whether to emit aigcExplicitHint
+  # Model -> model code (positions 24-27) mapping, used to identify the upstream model in audit logs
+  modelCodes:
+    "claude-sonnet-4-6": "0004"
+    "glm-4.5": "0001"
+    "qwen-max": "0002"
+    "deepseek-chat": "0003"
+```
+
+Equivalent override environment variables include `ZERONE_AGENT_AIGC_ENABLED`, `ZERONE_AGENT_AIGC_CONTENT_PRODUCER`, and so on.
+
+When switching upstream models, only the `model` field in the Agent configuration needs to change. Runtime automatically refreshes positions 24–27 of `ContentProducer` from the `modelCodes` mapping; the entity segment stays stable and downstream recognition of this service is unaffected.
+
+## Downstream integration requirements
+
+Downstream consumers must:
+
+1. **Verify** that the `aigc` field exists in responses and that `Label="1"`.
+2. Add a **prominent label** ("AI-generated" badge or end-of-text notice) in user-visible interfaces.
+3. When redistributing content, **backfill** `ContentPropagator` (the downstream platform's code) and `PropagateID` (the downstream content identifier).
+4. Retain logs for at least 6 months (required by China's deep synthesis regulation).
 
 ## Operational considerations
 
@@ -18,5 +163,9 @@ Override configuration with `ZERONE_AGENT_AIGC_*` environment variables. Deploye
 
 <Warning>Technical labeling does not automatically satisfy every regulatory obligation. Before launching publicly, have your organization's compliance owner confirm the configuration and presentation.</Warning>
 
-[View the complete compliance source documentation](https://github.com/zerone-agents/agent-runtime/blob/0e09d79cd935325e27644586ac13aafcbf2eeab1/docs/compliance.md)
+## References
 
+- [Measures for Labeling AI-Generated Synthetic Content (effective 2025-09-01)](https://www.cac.gov.cn/2025-03/14/c_1743654684782215.htm)
+- [GB 45438-2025, Labeling Method for AI-Generated Synthetic Content](https://openstd.samr.gov.cn/bzgk/std/newGbInfo?hcno=F32EA2A561F1886CD8D606513512D547)
+- Practice guide on service provider coding rules for AI-generated content labeling
+- Articles 16 and 17 of the Provisions on the Management of Deep Synthesis of Internet Information Services

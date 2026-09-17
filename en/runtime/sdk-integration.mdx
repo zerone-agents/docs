@@ -21,5 +21,56 @@ export const assistant = createAgent({
 
 Keep responsibilities separate: the SDK owns the Agent loop, Tools, Providers, and Sessions; Runtime owns HTTP, authentication, run registration, and cancellation on disconnect. Do not reimplement SDK execution logic in the routing layer.
 
-[View Runtime SDK usage](https://github.com/zerone-agents/agent-runtime/blob/0e09d79cd935325e27644586ac13aafcbf2eeab1/docs/sdk-usage.md) · [Read the SDK quickstart](/en/sdk/quickstart)
+## Run Runtime programmatically
 
+Beyond the CLI, `@zerone-agent/agent-runtime` can be used as a library: create Agents in code, register them in an `AgentRegistry`, and assemble the HTTP service with `createApp`.
+
+```typescript
+import { createApp, AgentRegistry, MetricsCollector } from "@zerone-agent/agent-runtime";
+import { createAgent } from "@zerone-agent/agent-sdk";
+import { serve } from "@hono/node-server";
+
+const agent = createAgent({
+  model: "claude-sonnet-4-6",
+  systemPrompt: "You are a helpful assistant.",
+  maxTurns: 10,
+  hooks: {
+    PreToolUse: [
+      {
+        matcher: "Bash",
+        hooks: [
+          async (input) => {
+            console.log(`Running: ${input.toolInput}`);
+            return {};
+          },
+        ],
+      },
+    ],
+  },
+});
+
+const registry = new AgentRegistry();
+registry.register("my-agent", agent);
+
+const metrics = new MetricsCollector();
+const app = createApp(
+  {
+    server: { host: "0.0.0.0", port: 3000 },
+    agents: [{ id: "my-agent", model: "claude-sonnet-4-6" }],
+  },
+  registry,
+  metrics,
+);
+
+serve({ fetch: app.fetch, port: 3000 });
+```
+
+Key points:
+
+- `AgentRegistry.register(id, agent)` binds an SDK-created Agent to a runtime ID that HTTP routes invoke.
+- `createApp(config, registry, metrics)` returns a standard `fetch` handler that can be handed to any compatible Node server (the example uses `@hono/node-server`).
+- `MetricsCollector` gathers run metrics and is passed as the third argument to `createApp`.
+
+<Note>The repository's `examples/programmatic/` directory provides a full example covering custom Tools, hooks, multiple Agents, and custom routes.</Note>
+
+Next step: [read the SDK quickstart](/en/sdk/quickstart).

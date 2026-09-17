@@ -5,20 +5,209 @@ description: "Safely list and read files in the Runtime working directory."
 
 # Files API
 
-The Files API browses the Runtime working directory; it does not provide arbitrary access to host files.
+The Files API browses files in the Runtime current working directory (cwd); it does not provide arbitrary access to host files. It is built for operations, debugging, and console display—letting external clients browse an Agent's workspace over HTTP without SSH. The API is read-only and offers no upload, write, or delete capability.
+
+<Warning>Any caller holding a valid API key can read everything under cwd, including `agents.yaml`, `.env`, and MCP server credentials. Before deploying to production, configure `ZERONE_AGENT_HTTP_API_KEY`, run containers with minimum filesystem permissions, and do not mount credentials into directories an Agent can browse.</Warning>
+
+## Endpoint overview
 
 | Method | Path | Description |
 | --- | --- | --- |
-| `GET` | `/v1/files` | List files; supports `path`, `recursive`, and `depth` |
-| `GET` | `/v1/files/content?path=<relative-path>` | Download file contents |
-| `HEAD` | `/v1/files/content?path=<relative-path>` | Read file metadata only |
+| `GET` | `/v1/files` | List files and directories under cwd; supports `path`, `recursive`, and `depth` |
+| `GET` | `/v1/files/content` | Stream a single file download (supports Range) |
+| `HEAD` | `/v1/files/content` | Single-file metadata (headers only, no body) |
 
-```bash
-curl "http://localhost:3000/v1/files?path=src&recursive=true&depth=2" \
-  -H "x-api-key: your-runtime-api-key"
+All endpoints follow the same constraints:
+
+- Protected by `x-api-key` authentication on `/v1/*` (when configured).
+- The `path` parameter is a subpath relative to cwd; `..` escapes, absolute paths, and null bytes are forbidden.
+- A symlink inside cwd that resolves outside cwd is rejected.
+
+## GET /v1/files
+
+### Query parameters
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `path` | string | `""` (cwd root) | Subdirectory path relative to cwd |
+| `recursive` | `"true"` \| `"false"` | `false` | Whether to recurse through the whole subtree |
+| `depth` | number | Unlimited | Limits recursion depth (only effective with `recursive=true`); `depth=N` expands N levels of subdirectories |
+
+### Response (200)
+
+```json
+{
+  "path": "",
+  "entries": [
+    {
+      "name": "agents.yaml",
+      "type": "file",
+      "size": 482,
+      "mtime": "2026-07-07T10:00:00.000Z",
+      "mime": "text/yaml"
+    },
+    {
+      "name": "src",
+      "type": "directory",
+      "size": 0,
+      "mtime": "2026-07-07T09:30:00.000Z"
+    },
+    {
+      "name": "outputs-link",
+      "type": "symlink",
+      "size": 0,
+      "mtime": "2026-07-07T09:30:00.000Z",
+      "target": "outputs"
+    }
+  ]
+}
 ```
 
-Paths must stay within the configured working directory. Run containers with minimum filesystem permissions and do not mount credentials into directories an Agent can browse.
+### Entry fields
 
-[View the Files API source documentation](https://github.com/zerone-agents/agent-runtime/blob/0e09d79cd935325e27644586ac13aafcbf2eeab1/docs/api/files.md)
+| Field | Type | Always present | Description |
+| --- | --- | --- | --- |
+| `name` | string | Yes | Top-level mode: file name; recursive mode: path relative to cwd (`/`-separated) |
+| `type` | `"file"` \| `"directory"` \| `"symlink"` \| `"other"` | Yes | `other` covers non-standard types such as FIFO/socket |
+| `size` | number | Yes | Bytes; `0` for directories and broken symlinks |
+| `mtime` | string (ISO 8601) | Yes | Last modification time |
+| `mime` | string | Files only | Inferred from the extension |
+| `target` | string | Symlinks only, when the target resolves inside cwd | Relative path of the link target |
 
+The `entries` array has a stable sort: **directories first, then lexicographic by `name` (case-sensitive)**.
+
+### Error responses
+
+| Status code | Trigger | Response body |
+| --- | --- | --- |
+| `400` | Invalid path (absolute path, `..` escape, null byte) | `{ "error": "Invalid path" }` |
+| `400` | `path` points to a file rather than a directory | `{ "error": "Not a directory" }` |
+| `400` | `depth` is not a non-negative integer | `{ "error": "Invalid depth parameter" }` |
+| `404` | `path` does not exist | `{ "error": "Directory not found" }` |
+
+### Examples
+
+```bash
+# Top level
+curl -H "x-api-key: your-runtime-api-key" http://localhost:3000/v1/files
+
+# Subdirectory
+curl -H "x-api-key: your-runtime-api-key" "http://localhost:3000/v1/files?path=src"
+
+# Recurse the whole tree
+curl -H "x-api-key: your-runtime-api-key" "http://localhost:3000/v1/files?recursive=true"
+
+# Limit depth (top level + 1 level of subdirectories)
+curl -H "x-api-key: your-runtime-api-key" "http://localhost:3000/v1/files?recursive=true&depth=1"
+```
+
+## GET /v1/files/content
+
+Streams a single file download with HTTP Range support. The required query parameter `path` is the file path relative to cwd.
+
+Response headers on success (200):
+
+```text
+Content-Type: <inferred from extension>
+Content-Disposition: attachment; filename*=UTF-8''<percent-encoded>
+Content-Length: <file size in bytes>
+Accept-Ranges: bytes
+Last-Modified: <RFC 1123 format>
+```
+
+There is no size limit—files of any size are streamed back.
+
+### Range requests
+
+Single-range requests are supported and return `206 Partial Content`:
+
+```bash
+curl -H "x-api-key: your-runtime-api-key" \
+     -H "Range: bytes=0-99" \
+     "http://localhost:3000/v1/files/content?path=logs/app.log"
+```
+
+```text
+HTTP/1.1 206 Partial Content
+Content-Type: text/plain
+Content-Length: 100
+Content-Range: bytes 0-99/48200
+Accept-Ranges: bytes
+```
+
+Supported Range formats:
+
+| Format | Meaning |
+| --- | --- |
+| `bytes=0-99` | Bytes 0 through 99 |
+| `bytes=100-` | Byte 100 through end of file |
+| `bytes=-100` | The last 100 bytes |
+
+Multi-range requests (e.g. `bytes=0-99,200-299`) fall back to a `200` full-file response.
+
+### Error responses
+
+| Status code | Trigger | Response body |
+| --- | --- | --- |
+| `400` | Invalid path, `path` points to a directory, or symlink escapes cwd | `{ "error": "Invalid path" }` or `{ "error": "Not a file" }` |
+| `404` | File does not exist | `{ "error": "File not found" }` |
+| `416` | Range not satisfiable (start ≥ size) | `{ "error": "Range not satisfiable" }` with `Content-Range: bytes */<size>` |
+
+### Examples
+
+```bash
+# Full download
+curl -H "x-api-key: your-runtime-api-key" \
+     "http://localhost:3000/v1/files/content?path=outputs/report.json" \
+     -o report.json
+
+# Range download (first 1KB)
+curl -H "x-api-key: your-runtime-api-key" \
+     -H "Range: bytes=0-1023" \
+     "http://localhost:3000/v1/files/content?path=logs/app.log" \
+     -o partial.log
+```
+
+## HEAD /v1/files/content
+
+Same query parameters and response headers as `GET`, but without a response body. Use it to preflight `Content-Length` / `Content-Type` before downloading, or to verify a file exists (404 vs 200).
+
+```bash
+curl -I -H "x-api-key: your-runtime-api-key" \
+     "http://localhost:3000/v1/files/content?path=outputs/report.json"
+```
+
+```text
+HTTP/1.1 200 OK
+Content-Type: application/json
+Content-Disposition: attachment; filename*=UTF-8''report.json
+Content-Length: 482
+Accept-Ranges: bytes
+Last-Modified: Tue, 07 Jul 2026 10:00:00 GMT
+```
+
+## Path safety
+
+Every `path` parameter goes through a unified `safeResolve` check:
+
+1. **Reject null bytes**: a `path` containing `\0` returns `400`.
+2. **Reject absolute paths**: for example `/etc/passwd` returns `400`.
+3. **Reject path traversal**: for example `../` or `sub/../../` returns `400`.
+4. **Reject symlink escapes**: a symlink inside cwd that resolves outside cwd returns `400` on download; on listing, the `target` field is omitted.
+
+These are underlying consistency constraints that apply regardless of whether authentication is configured.
+
+## Scope boundaries
+
+The Files API does not provide:
+
+- File upload, write, or delete (read-only)
+- File search or glob
+- Directory archiving (tar/zip)
+- File change notifications
+- Content redaction
+- Multiple roots (cwd is the only root)
+
+## Related
+
+- [Agent detail API](/en/runtime/endpoints/agents): a similar read-only endpoint

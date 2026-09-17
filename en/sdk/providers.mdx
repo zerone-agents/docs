@@ -5,18 +5,49 @@ description: "Configure Anthropic, OpenAI-compatible, or custom model services."
 
 ## Configure a model
 
-The SDK includes Anthropic Messages and OpenAI Completions Providers and can infer common OpenAI-compatible models from their names.
+The SDK includes Anthropic Messages and OpenAI Completions Providers. `apiType` is auto-detected by default and can infer common OpenAI-compatible models from their names.
+
+### OpenAI-compatible models
+
+Works with OpenAI, DeepSeek, Qwen, Mistral, or any OpenAI-compatible endpoint:
 
 ```bash
 export ZERONE_AGENT_API_TYPE=openai-completions
-export ZERONE_AGENT_API_KEY="your-provider-key"
-export ZERONE_AGENT_BASE_URL="https://api.openai.com/v1"
-export ZERONE_AGENT_MODEL="gpt-4o"
+export ZERONE_AGENT_API_KEY=sk-...
+export ZERONE_AGENT_BASE_URL=https://api.openai.com/v1
+export ZERONE_AGENT_MODEL=gpt-4o
 ```
+
+### Third-party Anthropic-compatible providers
+
+```bash
+export ZERONE_AGENT_BASE_URL=https://openrouter.ai/api
+export ZERONE_AGENT_API_KEY=sk-or-...
+export ZERONE_AGENT_MODEL=anthropic/claude-sonnet-4
+```
+
+### Code options
 
 You can also pass `apiType`, `apiKey`, `baseURL`, and `model` to `createAgent()`. Code options take precedence and suit per-instance configuration; environment variables suit deployment injection.
 
-Custom Providers must implement `LLMProvider`. Before deploying proxies, enterprise gateways, or compatible endpoints, verify streaming events, Tool calls, error codes, and token usage fields—not just plain-text responses.
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `apiType` | `string` | auto-detected | `'anthropic-messages'` or `'openai-completions'` |
+| `model` | `string` | `claude-sonnet-4-6` | LLM model ID |
+| `apiKey` | `string` | `ZERONE_AGENT_API_KEY` env var | API key |
+| `baseURL` | `string` | — | Custom API endpoint |
 
-[View the Provider source reference](https://github.com/zerone-agents/agent-sdk/blob/41c4016be1d420a1563321473c7e2e9408ab0ab4/docs/api.md#provider-configuration)
+## Environment variables
 
+| Variable | Description |
+| --- | --- |
+| `ZERONE_AGENT_API_KEY` | API key (primary) |
+| `ZERONE_AGENT_AUTH_TOKEN` | Alternative auth token |
+| `ZERONE_AGENT_API_TYPE` | `anthropic-messages` (default) or `openai-completions` |
+| `ZERONE_AGENT_MODEL` | Default model override |
+| `ZERONE_AGENT_BASE_URL` | Custom API endpoint |
+| `ZERONE_AGENT_MCP_GRACE_MS` | MCP server shutdown grace period in ms (default: 30000) |
+
+## Custom Providers
+
+Custom Providers must implement the `LLMProvider` interface; you can also create a Provider instance directly with `createProvider(apiType, opts)`. Before deploying proxies, enterprise gateways, or compatible endpoints, verify streaming events, Tool calls, error codes, and token usage fields—not just plain-text responses.

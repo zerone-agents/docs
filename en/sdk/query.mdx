@@ -5,11 +5,33 @@ description: "Execute requests with streaming query() or blocking prompt()."
 
 ## Choose a request mode
 
-`agent.query()` returns an asynchronous event stream for displaying tokens, Tool calls, and execution state in real time. `agent.prompt()` waits for completion and returns an aggregated result, suitable for one-off background tasks.
+| API | Return type | Best for |
+| --- | --- | --- |
+| `query({ prompt, options })` | `AsyncGenerator<SDKMessage>` | Top-level one-shot streaming query, no Agent lifecycle to manage |
+| `agent.query(prompt)` | `AsyncGenerator<SDKMessage>` | Streaming query on an Agent, for displaying tokens, Tool calls, and execution state in real time |
+| `agent.prompt(text)` | `Promise<QueryResult>` | Blocking query that waits for completion and returns an aggregated result, suitable for one-off background tasks |
 
 First [create an Agent](/en/sdk/agents), then choose the request mode your application needs. Reuse the same Agent across turns; call `close()` when finished to release connections and finalize the Session.
 
-See [Streaming](/en/sdk/streaming) for event consumption and [API Reference](/en/sdk/api-reference) for return types and method signatures.
+## Aggregated result
 
-[View the API source documentation](https://github.com/zerone-agents/agent-sdk/blob/41c4016be1d420a1563321473c7e2e9408ab0ab4/docs/api.md)
+The `QueryResult` returned by `agent.prompt()` summarizes the final text and execution statistics:
 
+```typescript
+import { createAgent } from "@zerone-agent/agent-sdk";
+
+const agent = createAgent({ model: "claude-sonnet-4-6" });
+const result = await agent.prompt("What files are in this project?");
+
+console.log(result.text);
+console.log(
+  `Turns: ${result.num_turns}, Tokens: ${result.usage.input_tokens + result.usage.output_tokens}`,
+);
+await agent.close();
+```
+
+## Interrupt a query
+
+Call `agent.interrupt()` to abort the current query, or pass an `abortController` (`AbortController`) at creation for unified cancellation.
+
+See [Streaming](/en/sdk/streaming) for event consumption and the [API Reference](/en/sdk/api-reference) for all method signatures and options.

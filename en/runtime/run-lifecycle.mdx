@@ -5,22 +5,57 @@ description: "Identify runs, cancel execution, and handle disconnections and ter
 
 # Manage the Run lifecycle
 
-Each execution receives a `runId`. To explicitly cancel a running request:
+Each `POST /v1/agents/:agentId/runs` execution is assigned a unique `runId` (UUID) for transport-layer identification. The ID is exposed through:
+
+- The `X-Run-ID` response header (both SSE and JSON responses)
+- The `runId` field of the initial SSE `system` event
+- The `runId` field of the JSON response body
+
+## Cancel a run
+
+To explicitly cancel a request that is still running:
 
 ```http
 POST /v1/runs/:runId/cancel
 ```
 
-| Scenario | Status code | State |
+Status codes and response bodies:
+
+| Scenario | Status code | Response body |
 | --- | --- | --- |
-| Cancellation triggered | `202` | `cancelling` |
-| Repeated cancellation | `202` | `cancelling` or `cancelled` |
-| Already completed or failed | `409` | `completed` or `failed` |
-| Unknown or expired | `404` | Run not found |
+| Cancellation triggered | `202` | `{ runId, state: "cancelling" }` |
+| Repeated cancellation (idempotent) | `202` | `{ runId, state: "cancelling" \| "cancelled", reason }` |
+| Run already in a non-cancelled terminal state | `409` | `{ runId, state: "completed" \| "failed" }` |
+| Unknown or expired runId | `404` | `{ error: "Run not found" }` |
 
-Terminal states remain cached for 5 minutes. Cancelled SSE runs emit `cancelled` followed by `done`. Disconnecting an SSE client also aborts execution, with the reason `disconnect`.
+Terminal states remain cached for **5 minutes**; after expiry, a repeated cancellation returns `404`.
 
-Runtime does not provide persistent Run history, automatic retries, event replay, or a GET status endpoint. An external orchestrator must call `RunRegistry.closeAll()` to drain execution during shutdown; Runtime does not install signal handlers itself.
+## SSE cancellation semantics
 
-[View the lifecycle source documentation](https://github.com/zerone-agents/agent-runtime/blob/0e09d79cd935325e27644586ac13aafcbf2eeab1/README.zh-CN.md#run-生命周期与取消)
+When a run is cancelled (explicit API call or client disconnect), the SSE stream emits `cancelled` followed by `done`:
 
+```text
+event: cancelled
+data: {"runId":"...","reason":"client_request|disconnect"}
+
+event: done
+data: {}
+```
+
+- `reason=client_request`: an explicit call to `POST /v1/runs/:runId/cancel`.
+- `reason=disconnect`: the SSE client disconnected.
+
+<Warning>A client disconnect is a silent cancellation: closing the SSE connection aborts the underlying Agent execution. Runtime does not distinguish "active cancellation" from "network interruption"—both stop the run to avoid wasting tokens.</Warning>
+
+## Scope boundaries
+
+This API is a transport-layer capability. Runtime does **not** provide:
+
+- Persistent Run history (use an external orchestrator)
+- Retry or failover policies
+- Persistent event replay (no mid-stream reconnection)
+- A GET status endpoint (terminal states are conveyed through the response itself)
+
+## Shutdown semantics
+
+Draining during process shutdown is the responsibility of an external orchestrator that wraps the Runtime process (for example, agent-deployer), which calls `RunRegistry.closeAll()` to drain in-flight runs on SIGTERM. Runtime does not install signal handlers itself—container-level SIGTERM/KILL is the orchestrator's responsibility.

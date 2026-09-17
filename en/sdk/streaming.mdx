@@ -23,7 +23,42 @@ for await (const event of agent.query("Write a haiku about TypeScript")) {
 await agent.close();
 ```
 
+## One-shot streaming query
+
+The top-level `query()` suits one-off tasks with no Agent lifecycle to manage:
+
+```typescript
+import { query } from "@zerone-agent/agent-sdk";
+
+for await (const message of query({
+  prompt: "Read package.json and tell me the project name.",
+  options: {
+    allowedTools: ["Read", "Glob"],
+    permissionMode: "bypassPermissions",
+  },
+})) {
+  if (message.type === "assistant") {
+    for (const block of message.message.content) {
+      if ("text" in block) console.log(block.text);
+    }
+  }
+}
+```
+
+## Result events
+
+A `result` event is emitted when the task completes, carrying summary information such as cost:
+
+```typescript
+import { query } from "@zerone-agent/agent-sdk";
+
+for await (const msg of query({ prompt: "List the files in the current directory." })) {
+  if (msg.type === "result") {
+    console.log(`Done: $${msg.total_cost_usd?.toFixed(4)}`);
+  }
+}
+```
+
+## Interruption
+
 To cancel the current query, call `agent.interrupt()` or pass an `AbortController` at creation. Consumers must handle non-text blocks; not every assistant event contains a string.
-
-[View the streaming example](https://github.com/zerone-agents/agent-sdk/blob/41c4016be1d420a1563321473c7e2e9408ab0ab4/docs/getting-started.md)
-

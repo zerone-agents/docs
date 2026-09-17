@@ -1,32 +1,225 @@
 ---
 title: "API Reference"
-description: "Quick reference for top-level SDK functions, Agent methods, and key options."
+description: "Reference for Agent SDK top-level functions, Agent methods, configuration options, and environment variables."
 ---
 
 # API Reference
 
 ## Top-level functions
 
-| Function | Purpose |
+| Function | Description |
 | --- | --- |
-| `query({ prompt, options })` | One-off streaming query |
-| `createAgent(options)` | Create a reusable Agent |
-| `tool(name, description, schema, handler)` | Create a Zod Tool |
-| `defineTool(config)` | Create a low-level Tool |
-| `createSdkMcpServer(config)` | Compose in-process MCP Tools |
-| `registerSkill(definition)` | Register a Skill |
-| `listSessions()` | List Sessions |
-| `forkSession(id)` | Fork a Session |
+| `query({ prompt, options })` | One-shot streaming query, returns `AsyncGenerator<SDKMessage>` |
+| `createAgent(options)` | Create a reusable Agent with Session persistence |
+| `tool(name, desc, schema, handler)` | Create a Tool with Zod schema validation |
+| `createSdkMcpServer({ name, tools })` | Bundle Tools into an in-process MCP server |
+| `defineTool(config)` | Low-level Tool definition helper |
+| `getAllBaseTools()` | Get all 18 built-in Tools |
+| `registerSkill(definition)` | Register a custom Skill |
+| `getAllSkills()` | Get all registered Skills |
+| `createProvider(apiType, opts)` | Create an LLM Provider directly |
+| `createHookRegistry(config)` | Create a hook registry for lifecycle events |
+| `listSessions()` | List persisted Sessions |
+| `forkSession(id)` | Fork a Session for branching |
+| `compactMessagesStream(opts)` | Compact in-memory messages with protected-tail semantics; streams `compact` events and returns messages + state for coherent custom persistence |
+| `compactMessages(opts)` | Non-streaming wrapper for `compactMessagesStream` |
+| `compactSessionStream(opts)` | Compact a persisted Session by `sessionId` (no Agent needed); streams `compact` events, persists messages + summary + token counters atomically. **The host owns cross-request Session locking** |
+| `compactSession(opts)` | Non-streaming wrapper for `compactSessionStream` |
+
+## Compaction
+
+### Storage ownership
+
+Use `compactSessionStream()` or `compactSession()` when the SDK owns the persisted Session. Use `compactMessagesStream()` or `compactMessages()` when a host owns custom storage, then persist the returned `messages` and `state` together. Both interfaces preserve recent queries verbatim by default.
+
+### Compaction options
+
+Two independent knobs control how much of the recent tail survives. `toolProtectedQueries` is new across all four surfaces; `QueryEngine.compactStream`/`compact` and `Agent.compactStream`/`compact` gain both parameters; the engine stream previously accepted positional `protectedQueries` only.
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `protectedQueries` | `4` | Most recent user queries kept verbatim (head summarized, tail kept) |
+| `toolProtectedQueries` | `2` | Queries inside that tail that keep **full** `tool_result` payloads; older tail results are cleared |
+
+| Entry point | Shape |
+| --- | --- |
+| `compactMessagesStream(opts)` / `compactMessages(opts)` | `opts.protectedQueries`, `opts.toolProtectedQueries` |
+| `compactSessionStream(opts)` / `compactSession(opts)` | `opts.protectedQueries`, `opts.toolProtectedQueries` |
+| `QueryEngine.compactStream(protectedQueries?, toolProtectedQueries?)` | positional args (previously positional `protectedQueries` only) |
+| `QueryEngine.compact(protectedQueries?, toolProtectedQueries?)` | positional args (previously **no arguments**) |
+| `Agent.compactStream(opts?)` / `Agent.compact(opts?)` | `{ protectedQueries?, toolProtectedQueries? }` (previously **no arguments**) |
+
+Set `toolProtectedQueries` ≥ tail size to disable tool-result pruning entirely. Omitting the parameters preserves the historical default values (4 verbatim queries, of which the last 2 keep full tool results).
+
+### Behavior changes
+
+1. `pruneMessages` now actually protects the last `PRUNE_PROTECTED_QUERIES` (4) queries' large tool results — previously it cleared all oversized results regardless of recency.
+2. Compaction now prunes large tool results beyond the last 2 queries of the surviving tail; set `toolProtectedQueries` ≥ tail size to disable. A pending final user query occupies one protected slot (completed-tool retention 2 → 1 in that state).
+
+The raw all-input helpers `compactConversationStream()`, `compactConversation()`, and `compactConversationWithProtectedTail()` are no longer exported from the package root. Migrate custom-storage integrations to `compactMessagesStream()` or `compactMessages()`; migrate session-backed integrations to `compactSessionStream()` or `compactSession()`.
 
 ## Agent methods
 
-| Method | Purpose |
+| Method | Description |
 | --- | --- |
-| `agent.query(prompt)` | Return an event stream |
-| `agent.prompt(text)` | Return an aggregated result |
-| `agent.interrupt()` | Interrupt the current query |
-| `agent.compact()` | Compact history |
-| `agent.setModel(model)` | Switch models |
-| `agent.close()` | Close connections and save the Session |
+| `agent.query(prompt)` | Streaming query, returns `AsyncGenerator<SDKMessage>` |
+| `agent.prompt(text)` | Blocking query, returns `Promise<QueryResult>` |
+| `agent.getMessageLog()` | Append-only audit log of all emitted messages |
+| `agent.compactStream()` | Manually compact current history (protected tail), streams `compact` events, persists Session |
+| `agent.compact()` | Non-streaming wrapper for `compactStream()` |
+| `agent.getMessageHistory()` | Engine's persistent history (post-compaction view) |
+| `agent.clear()` | Reset Session |
+| `agent.interrupt()` | Abort current query |
+| `agent.setModel(model)` | Change model mid-session |
+| `agent.setPermissionMode(mode)` | Change permission mode |
+| `agent.getApiType()` | Get current API type |
+| `agent.close()` | Close MCP connections, persist Session |
 
-See the [source API documentation](https://github.com/zerone-agents/agent-sdk/blob/41c4016be1d420a1563321473c7e2e9408ab0ab4/docs/api.md) for complete types, options, and migration guidance.
+## Options
+
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `apiType` | `string` | auto-detected | `'anthropic-messages'` or `'openai-completions'` |
+| `model` | `string` | `claude-sonnet-4-6` | LLM model ID |
+| `apiKey` | `string` | `ZERONE_AGENT_API_KEY` env var | API key |
+| `baseURL` | `string` | — | Custom API endpoint |
+| `cwd` | `string` | `process.cwd()` | Working directory |
+| `agent` | `AgentDefinition` | — | Main agent definition: `prompt` (system prompt), `appendPrompt`, `maxTurns` (default `10`), `capabilities` (Agent-local capability bundle — see [Subagent](/en/sdk/subagents)), `availableSkills` (root-only allowlist over the runtime skill registry). Stale wildcards, zero-match allow-lists, and zero-tool agents all log warnings |
+| `customTools` | `ToolDefinition[]` | — | Custom Tools, merged with the built-in Tool pool |
+| `permissionMode` | `string` | `bypassPermissions` | `default` / `acceptEdits` / `dontAsk` / `bypassPermissions` / `plan` / `auto` |
+| `canUseTool` | `function` | — | Custom permission callback |
+| `maxSessionQueries` | `number` | — | Max queries included in LLM context; older queries trigger halved compaction |
+| `maxBudgetUsd` | `number` | — | Spending cap |
+| `thinking` | `ThinkingConfig` | — | Extended thinking (`{ type: 'adaptive' \| 'enabled' \| 'disabled', budgetTokens? }`); disabled unless set |
+| `effort` | `string` | — | Reasoning effort: `low` / `medium` / `high` / `xhigh` / `max`; not sent unless set |
+| `mcpServers` | `Record<string, McpServerConfig>` | — | MCP server connections |
+| `subAgents` | `Record<string, AgentDefinition>` | — | Subagent definitions for Task/MultiTask; each entry owns its `capabilities` — never inherited from the parent |
+| `hooks` | `Record<string, Array<{ matcher?, hooks, timeout? }>>` | — | Lifecycle hooks |
+| `resume` | `string` | — | Resume Session by ID |
+| `continue` | `boolean` | `false` | Continue most recent Session |
+| `persistSession` | `boolean` | `true` | Persist Session to disk |
+| `sessionId` | `string` | auto | Explicit Session ID |
+| `outputFormat` | `{ type: 'json_schema', schema }` | — | Structured output |
+| `sandbox` | `SandboxSettings` | — | Filesystem/network sandbox |
+| `settingSources` | `SettingSource[]` | — | Load Skills from `~/.agents/skills/` (`user`) and/or `${cwd}/.agents/skills/` (`project`) |
+| `extraUserSkillDirs` | `string[]` | — | Additional user-level Skill directories (tagged `source='user'`) |
+| `env` | `Record<string, string>` | — | Environment variables |
+| `toolEnv` | `Record<string, string \| undefined>` | — | Environment variables passed to Bash/Grep subprocesses (default: merged with process.env) |
+| `toolEnvInherit` | `boolean` | `true` | When false, completely replaces process.env (use with `toolEnv` for a fully isolated subprocess environment) |
+| `abortController` | `AbortController` | — | Cancellation controller |
+
+<Note>AGENTS.md size limit: each file is capped at 32 KiB. Files exceeding this size are skipped; an `[ERROR]` message is injected into the system prompt in their place.</Note>
+
+## Subagent capability isolation
+
+Every Agent operates on a Runtime-global RuntimeEnvironment plus Agent-local AgentCapabilities (`connectionTools`, `customTools`, `skills`, `allowedTools`, `disallowedTools`) that are never inherited. Delegation depth is fixed at 1. See [Subagent](/en/sdk/subagents) for the full merge rules, resolution order, and the 2.x → 3.0 migration table.
+
+## MCP server transports
+
+`mcpServers` entries are discriminated by either a `type` or `transport` selector field (both names are accepted — `.agents/mcp.json` and provider docs use both spellings). The SDK accepts the following values and infers the transport when both selectors are omitted:
+
+| Selector value | Underlying transport | Required fields |
+| --- | --- | --- |
+| `stdio` | `StdioClientTransport` | `command` |
+| `sse` | `SSEClientTransport` (legacy HTTP+SSE) | `url` |
+| `streamable_http` | `StreamableHTTPClientTransport` (canonical, spec) | `url` |
+| `streamable-http` | `StreamableHTTPClientTransport` (kebab-case alias) | `url` |
+| `http` | `StreamableHTTPClientTransport` (backwards-compat) | `url` |
+| _(omitted)_ + `command` | `StdioClientTransport` (inferred) | `command` |
+| _(omitted)_ + `url` | `StreamableHTTPClientTransport` (inferred) | `url` |
+
+`streamable_http` / `streamable-http` / `http` are treated as equivalent — all three instantiate `StreamableHTTPClientTransport`. If both `type` and `transport` are present and normalize to different transport kinds, the SDK fails fast with a conflict error. Unknown explicit values fail fast with a clear error listing all supported aliases.
+
+### stdio working directory
+
+`McpStdioConfig` accepts an optional `cwd` field that becomes the spawned server's working directory. Relative `command` paths and relative entries in `args` resolve against this directory.
+
+| Source | Resolution order |
+| --- | --- |
+| `McpStdioConfig.cwd` | Wins |
+| `AgentOptions.cwd` | Fallback when server-level `cwd` is unset |
+| _(neither set)_ | MCP SDK default (`process.cwd()` at spawn) |
+
+The Agent SDK injects `AgentOptions.cwd` into stdio server configs that do not specify `cwd` explicitly — so a server like `{ command: 'npx', args: ['my-server'] }` runs in the agent's workspace rather than the host process's directory. This does not affect `sse` / Streamable HTTP transports.
+
+### stdio stderr policy
+
+`McpStdioConfig` accepts an optional `stderr` field forwarded to the spawned server process:
+
+| Value | Behavior |
+| --- | --- |
+| omitted | Upstream MCP SDK default `"inherit"` — child stderr goes to the host process's stderr |
+| `"ignore"` | Child stderr is discarded (for hosts with strict output boundaries) |
+
+`"pipe"` is intentionally not exposed — the SDK offers no stderr consumer. The field participates in the connection pool key.
+
+## Environment variables
+
+| Variable | Description |
+| --- | --- |
+| `ZERONE_AGENT_API_KEY` | API key (primary) |
+| `ZERONE_AGENT_AUTH_TOKEN` | Alternative auth token |
+| `ZERONE_AGENT_API_TYPE` | `anthropic-messages` (default) or `openai-completions` |
+| `ZERONE_AGENT_MODEL` | Default model override |
+| `ZERONE_AGENT_BASE_URL` | Custom API endpoint |
+| `ZERONE_AGENT_MCP_GRACE_MS` | MCP server shutdown grace period in ms (default: 30000) |
+
+See [Model](/en/sdk/providers) for Provider configuration examples.
+
+## Cron
+
+Node-only subpath `@zerone-agent/agent-sdk/cron/node`. State lives under `<dataDir>/cron/` (default `~/.agents/cron/`): `tasks.json`, `executions.jsonl`, `execution-index.json`, and a single-writer `runtime.lock` (O_EXCL — a crash leaves it behind; the error names the path for manual cleanup).
+
+### Online runtime
+
+`createDefaultCronService({ dataDir?, resolveAgent, ... })` composes file storage + the Agent executor + the directory lock. `start()` acquires `runtime.lock`, recovers interrupted executions, and runs the scheduler; `stop()` drains and releases.
+
+### Offline maintenance
+
+```typescript
+import { withCronMaintenanceSession } from '@zerone-agent/agent-sdk/cron/node'
+
+await withCronMaintenanceSession({ dataDir }, async (service) => {
+  await service.create({ cron: '0 16 * * *', prompt: 'Run the report' })
+  const executions = await service.listExecutions({ limit: 50 })
+})
+```
+
+Short-lived CRUD + execution-history access over the SAME directory: acquires the exact same `runtime.lock` (a running Runtime or another maintenance session fails fast), uses the same adapters and validation as the online service, never starts a Scheduler/timer/Agent executor, never runs startup recovery, and releases the lock when the callback settles. A service reference retained past the session refuses every operation.
+
+## Memory (3.x)
+
+Host-independent long-term memory: one deep `MemoryService` over a transactional `MemoryStorage` seam. Scopes: `global`, `user`, `workspace`. Every mutation requires `expectedRevision` and commits audit events atomically; capacity archival is deterministic (importance asc → updatedAt asc → id asc) and lands in the same commit.
+
+- `createMemoryService({ storage, budgets?, policy?, resolveWorkspace?, events?, diagnostics? })` — core entry; lifecycle `stopped → starting → running → stopping → stopped` (the host owns it; Agents never start/stop it).
+- `service.bind({ actor, sessionId?, workspace?, ... }, policy?)` → `MemorySession` (add/search/replace/remove/renderContext). A session reads global + user + its bound workspace only; `policy.writableScopes` narrows writes.
+- `service.admin` — host-only: queryWorkspaces / queryRecords / mutate (create|update|archive|restore|delete|purge) / queryAudit.
+- `runMemoryStorageConformance(name, factory, hooks?)` — reusable adapter test suite.
+- `AgentOptions.memoryService` — present → deferred `Memory`/`MemorySearch` built-in Tools are mounted (ADR 0005 `context.services.memory`); absent → neither Tool exists. The SDK never injects memory into the prompt: hosts call `session.renderContext()` explicitly.
+- Node adapter: `@zerone-agent/agent-sdk/memory/node` — `createDefaultMemoryService({ dataDir? })` stores under `<dataDir>/memory` (default `~/.agents/memory`) with single-writer lock, journal + checkpoint crash recovery, and purge redaction. Never creates data dirs implicitly.
+
+**Test infrastructure** — `runMemoryStorageConformance` is TEST infrastructure: it imports vitest lazily at call time and returns `Promise<void>` (await it at the top level of a vitest test file). Merely importing the package root never requires vitest; only consumers RUNNING the suite must install vitest themselves (the SDK ships no vitest dependency).
+
+**Journal recovery** — `loadMemoryState(memoryDir, diagnostics?)` takes an optional `DiagnosticsSink` for torn-tail warnings (SDK-internal, not part of the subpath exports).
+
+**Behavior changes** — purely additive: no existing API is removed or changes defaults; code written against earlier releases keeps compiling.
+
+## Diagnostics sink
+
+Hosts own ALL SDK diagnostic output by injecting a sink — no global console monkey-patching.
+
+```typescript
+export interface DiagnosticsSink extends Logger {
+  warn(msg: string, fields?: Record<string, unknown>, cause?: unknown): void
+  error(msg: string, fields?: Record<string, unknown>, cause?: unknown): void
+  child(fields: Record<string, unknown>): DiagnosticsSink
+}
+```
+
+- **Injection**: `AgentOptions.logger` (widened to accept `Logger | DiagnosticsSink`); plain `Logger`s are auto-adapted — `warn` degrades to `error`, `cause` is dropped. One injection threads through engine/hooks/snapshot/tools/MCP/skills, and subagent child engines inherit it via the Task/MultiTask spawn pipeline. `CronService` (independently constructed) accepts `diagnostics?: DiagnosticsSink` — it takes precedence over the legacy string-based `onDiagnostic`. **Two layers**: the agent-wide diagnostics sink is construction-only (`AgentOptions.logger`) — it owns provider/hooks/snapshot/tools/MCP/skills output for the agent's whole lifetime (the reused Provider, HookRegistry and SnapshotEngine are construction-bound singletons, so a query-level sink could never consistently re-bind them). The pre-existing `QueryOverrides.logger` is preserved and stays **engine-scoped**: a query-level logger receives only that query's engine/tool-executor output, exactly as before — it never re-binds the agent-wide sink.
+- **Default**: `createDiagnosticsSink()` (console-backed). Byte rules: no prefix injection at the root (call sites keep their full existing message strings), `fields` prints as the second console argument only when defined, and **`cause` is never printed**.
+- **Channel contract**: `fields` carries safe summaries only; `cause` is the raw error for the host's own consumption — this is the explicit boundary between "safe summary" and "raw error". `warn`/`error` always emit; `debug`/`trace` follow `LogLevel` (`AgentOptions.logLevel` still controls the default sink's filtering).
+
+### Diagnostics behavior change (release-flagged)
+
+Sites that previously printed underlying error text now emit a sanitized skeleton + `fields.errorType` (raw error on `cause`, or on the existing throw/return error channel): hook failures (`[Hook] <event> hook failed`), filesystem skills load/reload failures, SnapshotEngine timeout warnings, `executeSingleTool` errors. All other diagnostic output is byte-identical.

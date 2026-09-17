@@ -23,6 +23,42 @@ for await (const event of agent.query("写一首关于 TypeScript 的俳句")) {
 await agent.close();
 ```
 
-需要取消当前查询时调用 `agent.interrupt()`，或在创建时传入 `AbortController`。消费端应处理非文本 block，不要假设每个 assistant 事件都包含字符串。
+## 一次性流式查询
 
-[查看流式示例](https://github.com/zerone-agents/agent-sdk/blob/41c4016be1d420a1563321473c7e2e9408ab0ab4/docs/getting-started.md)
+顶层 `query()` 适合一次性任务，无需管理 Agent 生命周期：
+
+```typescript
+import { query } from "@zerone-agent/agent-sdk";
+
+for await (const message of query({
+  prompt: "读取 package.json 并告诉我项目名称。",
+  options: {
+    allowedTools: ["Read", "Glob"],
+    permissionMode: "bypassPermissions",
+  },
+})) {
+  if (message.type === "assistant") {
+    for (const block of message.message.content) {
+      if ("text" in block) console.log(block.text);
+    }
+  }
+}
+```
+
+## 结果事件
+
+任务完成时发出 `result` 事件，携带费用等汇总信息：
+
+```typescript
+import { query } from "@zerone-agent/agent-sdk";
+
+for await (const msg of query({ prompt: "列出当前目录的文件。" })) {
+  if (msg.type === "result") {
+    console.log(`完成: $${msg.total_cost_usd?.toFixed(4)}`);
+  }
+}
+```
+
+## 中断
+
+需要取消当前查询时调用 `agent.interrupt()`，或在创建时传入 `AbortController`。消费端应处理非文本 block，不要假设每个 assistant 事件都包含字符串。

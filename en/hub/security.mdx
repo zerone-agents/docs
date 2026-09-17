@@ -20,5 +20,22 @@ Members have primarily read-only access to management data. The server still den
 
 <Warning>Button visibility cannot replace server authorization. Every new endpoint must declare its permissions in backend middleware.</Warning>
 
-[View the security source documentation](https://github.com/zerone-agents/agent-hub/blob/d41f580414f2fca364c234661e2298b602e509cb/docs/security.md)
+## Security considerations for the current version
 
+1. **Never commit `PROVIDER_ENCRYPTION_KEY` to the repository** — once leaked, all API keys can be decrypted.
+2. **Provider API keys are masked on read** — `GET /api/v1/providers` / `/:id` and the admin list return masked keys only; plaintext is retrievable solely via `POST /api/v1/admin/providers/:id/reveal-key` (adminWrite group = admin/maintainer, tenant-scoped). Keep the reveal endpoint audited; clients should not need plaintext keys.
+3. **`OPS_API_KEY` is a high-privilege credential** — it can register arbitrary Casdoor OAuth clients for any org (`/api/v1/ops/tenant-clients`), i.e. mint new login entry points. If leaked, an attacker can direct Hub logins to a Casdoor application they control. Keep it unconfigured unless onboarding new orgs, store it in a secret manager, and rotate on suspicion. Requests require the `X-Ops-Key` header; when unset, the ops endpoints are not mounted at all.
+4. **`CHAT_PUSH_API_KEY` is a narrow-scope credential** — it only authorizes writing chat sessions/messages via `POST /api/v1/chat/push` (header `X-Chat-Push-Key`). It cannot read any data, cannot reach `/api/v1/ops/*`, and grants no user identity. Keep it independent from `OPS_API_KEY` so a leak of either does not affect the other; rotate on suspicion. Generate it as ≥32 random bytes.
+5. **`tenant_oauth_clients.client_secret_enc` / `cert_enc` are AES-GCM encrypted at rest** (`PROVIDER_ENCRYPTION_KEY`); Ops API responses never return secrets.
+6. **CLI tokens carry the issuing user's full permissions** (`/api/v1/cli/*`, admin/maintainer only) — a leaked CLI token is equivalent to the user's session until expiry/revocation. Tokens are stored as SHA-256 hashes; revoke immediately on suspicion.
+7. **CORS defaults to AllowAll + AllowCredentials** — production must explicitly configure an allowlist.
+
+## Known limitations
+
+- **The ServiceRouter reverse proxy has SSRF risk** — `EndpointURL` lacks scheme and private-subnet validation.
+- **OAuth state is stored in memory** — a process restart loses in-flight logins; migrating to Redis is recommended.
+- **Token Exchange logging** — currently prints response bodies containing tokens; this should be removed in production.
+
+## Reporting vulnerabilities
+
+If you discover a security vulnerability, please do **not** open a public issue. Email **zerone-agents@proton.me** directly; we will respond within 72 hours.

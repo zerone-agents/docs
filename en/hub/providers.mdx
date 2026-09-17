@@ -7,15 +7,51 @@ description: "Centrally configure model providers, endpoints, and credentials."
 
 A Provider describes a model service's type, endpoint, models, and credentials. Hub includes presets for Anthropic, OpenAI, GLM, Kimi, and Bailian, and supports compatible endpoints.
 
+On first startup, Hub seeds 5 shared Provider templates: `anthropic-thirdparty` / `openai-thirdparty` (custom compatible-API templates where you fill in `base_url` + `api_key`), `glm-cn` (GLM Coding Plan), `kimi-cn` (Kimi Code), and `bailian` (Aliyun Bailian). These templates ship with **no pre-filled keys**; each tenant copies them on first use via copy-on-write before entering credentials.
+
 ## Credential handling
 
 Provider API keys are sensitive. Hub encrypts locked keys with AES-GCM; only `admin` and `maintainer` can read sensitive configuration. Inject the encryption key through a secret manager in production; never commit it.
 
+| Variable | Required | Default | Description |
+| --- | --- | --- | --- |
+| `PROVIDER_ENCRYPTION_KEY` | ⚠️ | — | Encryption key for Provider API keys (32 bytes hex). **If not set, keys are stored unencrypted** — only acceptable for development environments |
+
+Generate an encryption key:
+
+```bash
+openssl rand -hex 32
+```
+
+Read endpoints (`GET /api/v1/providers`, `GET /api/v1/providers/:id`, and the admin list) return masked keys only; plaintext is retrievable solely via `POST /api/v1/admin/providers/:id/reveal-key` (admin/maintainer, tenant-scoped). See [API Reference](/en/hub/api-reference).
+
+<Warning>If `PROVIDER_ENCRYPTION_KEY` leaks, all stored API keys can be decrypted. Always set it in production and keep it safe.</Warning>
+
 ## Tenant behavior
 
-Built-in Providers can serve as shared read-only seed data. When a tenant edits a shared Provider, Hub uses copy-on-write to create a tenant-owned record without modifying the global seed.
+Built-in Providers serve as shared read-only seed data (with an empty-string `tenant_id` sentinel). When a tenant edits a shared Provider, Hub uses copy-on-write to create a tenant-owned record without modifying the global seed; different tenants may each hold a Provider with the same `key` (`(tenant_id, key)` composite unique).
 
-After configuration, select the Provider and model in an Agent and run a minimal connectivity test. If it fails, check the endpoint, authentication, model ID, and network egress in that order.
+## Verify connectivity
 
-[View the Hub configuration reference](https://github.com/zerone-agents/agent-hub/blob/d41f580414f2fca364c234661e2298b602e509cb/docs/configuration.md)
+After configuration, select the Provider and model in an Agent and run a minimal connectivity test. You can also test directly with the probe endpoints:
 
+```bash
+# Test a saved Provider
+curl -X POST http://localhost:8081/api/v1/admin/providers/1/probe \
+  -H "Authorization: Bearer $TOKEN"
+
+# Test an unsaved configuration
+curl -X POST http://localhost:8081/api/v1/admin/providers/probe \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "baseUrl": "https://api.anthropic.com",
+    "apiKey": "sk-ant-...",
+    "protocol": "anthropic",
+    "authStyle": "api_key"
+  }'
+```
+
+If the connection fails, check the endpoint, authentication, model ID, and network egress in that order.
+
+See [Configuration](/en/hub/configuration) for all environment variables and [Data model](/en/hub/data-model) for the key storage model.

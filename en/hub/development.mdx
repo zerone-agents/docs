@@ -5,7 +5,119 @@ description: "Prepare the backend and frontend development environment and run c
 
 # Local development
 
-Hub includes a Go backend, React management UI, and TypeScript CLI. Clone the repository, then install Go, Node.js, database, and object storage dependencies according to its version requirements.
+Hub includes a Go backend, a React management UI, and a TypeScript CLI. Clone the repository first:
+
+```bash
+git clone https://github.com/zerone-agents/agent-hub.git
+cd agent-hub
+```
+
+## Prerequisites
+
+- Go ≥ 1.25
+- Node.js ≥ 22
+- Docker + Docker Compose
+
+## Startup options
+
+### Option 1: Docker Compose (recommended)
+
+For a first look, prefer the [Docker Compose quickstart](/en/hub/quickstart). The full flow:
+
+```bash
+cd quickstart
+cp .env.example .env   # Set at least AUTH_JWT_SECRET (openssl rand -hex 32)
+docker compose up -d   # Pulls the zeroneai/agent-hub image by default
+```
+
+The app listens on `http://localhost:8081/static/`; the health check is `curl http://localhost:8081/health`.
+
+To build the image locally from source, layer the `docker-compose.build.yml` override:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+```
+
+On first startup, Hub automatically:
+
+1. Runs AutoMigrate to create all tables.
+2. Seeds 5 shared Provider templates — `anthropic-thirdparty` / `openai-thirdparty` (custom compatible-API templates where you fill in `base_url` + `api_key`) / `glm-cn` (GLM Coding Plan) / `kimi-cn` (Kimi Code) / `bailian` (Aliyun Bailian) — all as shared template rows with **no pre-filled keys**; each tenant copies them on first use via copy-on-write before entering credentials.
+
+The default `builtin` auth mode shows a setup page on first visit to create the `admin` account — no Casdoor required.
+
+### Option 2: Decoupled frontend/backend (local development)
+
+Use this option when you need hot reload or source debugging. The repository root has no compose file; use the MySQL from quickstart (or your own instance):
+
+```bash
+cd quickstart && docker compose up -d mysql && cd ..
+```
+
+<Note>The quickstart MySQL container does not expose port 3306 to the host by default. For direct local connections, add the port mapping yourself or run a separate MySQL. The default database name is `agent_hub`.</Note>
+
+**Start the backend** — minimal environment variables for the default builtin mode:
+
+```bash
+export DATABASE_URL="root:root@tcp(localhost:3306)/agent_hub?charset=utf8mb4&parseTime=True&loc=Local"
+export AUTH_JWT_SECRET="$(openssl rand -hex 32)"
+export AUTH_MODE=builtin   # Default value; optional
+
+go run ./cmd/server
+```
+
+Append optional variables as needed:
+
+```bash
+export PROVIDER_ENCRYPTION_KEY="<64 hex chars>"              # Provider key encryption
+export OSS_ENDPOINT="http://localhost:9000"                  # OSS is optional as a whole; empty disables it
+export OSS_BUCKET="agent-hub" OSS_ACCESS_KEY="minioadmin" OSS_SECRET_KEY="minioadmin" OSS_FORCE_PATH_STYLE="true"
+export MULTIRAG_BASE_URL="http://localhost:8000"             # Knowledge base is optional
+export MULTIRAG_API_KEY="<multirag service API key>"
+```
+
+To debug SSO locally, append `AUTH_MODE=casdoor` plus `CASDOOR_ENDPOINT` / `CASDOOR_CLIENT_ID` / `CASDOOR_CLIENT_SECRET` / `CASDOOR_CERTIFICATE`; normal development needs no `CASDOOR_*` variables. See [Configuration](/en/hub/configuration) for full variable descriptions.
+
+**Start the frontend**:
+
+```bash
+cd frontend
+npm install
+npm run dev    # Default port 7002; /api and /auth are proxied per vite.config.ts
+```
+
+<Note>The vite dev server proxies `/api` and `/auth` to the target configured in `vite.config.ts`. When running a local backend, change the `server.proxy` `target` to `http://localhost:8081` (adjust as needed; do not commit).</Note>
+
+<Tip>Bypass login during development: set `VITE_BYPASS_AUTH=true` in `frontend/.env.local` (already ignored by `.gitignore`).</Tip>
+
+## Build artifacts
+
+<CodeGroup>
+```bash Frontend
+cd frontend && npm run build   # Output in frontend/dist
+```
+
+```bash Backend
+go build -o bin/server ./cmd/server   # Auto-embeds the frontend dist
+```
+</CodeGroup>
+
+## Testing
+
+The frontend uses Vitest + Testing Library + MSW:
+
+```bash
+cd frontend
+npm test          # Watch mode
+npm run test:run  # Single run
+```
+
+Backend:
+
+```bash
+go test ./...
+```
+
+Tests live inside each package (`internal/handler/*_test.go`, `internal/application/services/*_test.go`, etc.). Add tests alongside new features.
 
 ## Development practices
 
@@ -15,7 +127,10 @@ Hub includes a Go backend, React management UI, and TypeScript CLI. Clone the re
 - Update the source repository's API documentation alongside API changes.
 - Never commit local credentials or DSNs.
 
-Use the [Docker Compose quickstart](/en/hub/quickstart) for a first look. Use separate frontend/backend development processes when you need hot reload or source debugging.
+## Team conventions
 
-[View the full development guide](https://github.com/zerone-agents/agent-hub/blob/d41f580414f2fca364c234661e2298b602e509cb/docs/development.md)
-
+- **Git**: Conventional Commits (`feat:` / `fix:` / `refactor:` / `chore:` / `style:` / `docs:`).
+- **Error messages**: user-facing errors in Chinese; internal errors carry English stack traces.
+- **Field naming**: snake_case for database columns, camelCase for JSON fields, PascalCase for Go fields.
+- **i18n**: core entities maintain both Chinese (`description`) and English (`descriptionEn`) fields.
+- **Before submitting**: `gofmt -l .` produces no output, `go vet` passes, and `cd frontend && npm run test:run` passes.

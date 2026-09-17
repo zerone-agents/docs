@@ -19,7 +19,20 @@ flowchart LR
   Engine --> Session[Session storage]
 ```
 
-This layering lets Runtime reuse the SDK Agent loop while keeping HTTP, authentication, and disconnection semantics in the service layer. Prefer extending Providers, Tools, and hooks for custom integrations instead of copying QueryEngine.
+## Key internals
 
-[View the architecture source documentation](https://github.com/zerone-agents/agent-sdk/blob/41c4016be1d420a1563321473c7e2e9408ab0ab4/docs/architecture.md)
+| Component | Description |
+| --- | --- |
+| **Provider layer** | Abstracts Anthropic / OpenAI API differences |
+| **QueryEngine** | Core agentic loop with auto-compact, retry, and Tool orchestration |
+| **Skill system** | Reusable prompt templates loaded from the filesystem or registered programmatically |
+| **Hook system** | 24 lifecycle events integrated into the engine |
+| **Auto-compact** | Summarizes conversation when the context window fills up |
+| **Micro-compact** | Truncates oversized Tool results |
+| **Retry** | Exponential backoff for rate limits and transient errors |
+| **Token estimation** | Rough token counting with pricing for Claude, GPT, and DeepSeek models |
+| **File cache** | LRU cache (100 entries, 25 MB) for file reads |
+| **Session storage** | Persist / resume / fork Sessions on disk |
+| **Context injection** | Git status + AGENTS.md automatically injected into the system prompt |
 
+This layering lets Runtime reuse the SDK Agent loop while keeping HTTP, authentication, and disconnection semantics in the service layer. Prefer extending Providers, Tools, and hooks for custom integrations instead of copying QueryEngine. See the [API Reference](/en/sdk/api-reference) for per-component APIs.
