@@ -1,9 +1,33 @@
 ---
 title: "Changelog"
-description: "Feature updates and fixes from V1.0.1 to V2.1.0."
+description: "Feature updates and fixes from V1.0.1 to V2.1.2."
 ---
 
 These release notes cover feature updates and fixes and preserve the original manual's historical record. Descriptions of older versions do not define current behavior. Follow the relevant guides for current configuration and usage.
+
+## V2.1.2
+
+Released 2026-09-21. Source: [official release notes](https://github.com/zerone-agents/zerone-app/releases/tag/v2.1.2).
+
+1. Agent SDK 3.5.2: restore previously activated deferred tools when resuming a session, including after restarting the application process.
+
+This release also includes all V2.1.1 updates.
+
+## V2.1.1
+
+Released 2026-09-21. Source: [official release notes](https://github.com/zerone-agents/zerone-app/releases/tag/v2.1.1).
+
+1. Conversation compaction feedback: show an error when `/compact` fails and display the success indicator only when compaction actually completes.
+
+2. Message deduplication: prevent duplicate user messages and `/compact` commands from appearing.
+
+3. Agent SDK 3.5.1: fix Bash tool working-directory errors reported as `ENOENT` (path not found).
+
+4. Memory tools: migrate memory tools to the SDK implementation.
+
+5. Session search performance: defer loading the session search component.
+
+6. Sidebar titles: let session titles use the full available width; on hover or keyboard focus, the pin button overlays the end of the title to avoid reserved blank space and layout shifts.
 
 ## V2.1.0
 
