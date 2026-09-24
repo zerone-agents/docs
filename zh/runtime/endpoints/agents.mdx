@@ -7,7 +7,23 @@ description: "列出 Runtime Agent 并读取可用能力。"
 
 ## 列出 Agent
 
-`GET /v1/agents` 返回当前 Runtime 已注册的 Agent。调用方应使用返回的稳定 ID 构造 run 路径，而不是依赖显示名称。
+`GET /v1/agents` 返回当前 Runtime 中状态为 `ready` 的 Agent 数组（不是 `{agents: []}` 包装）。调用方应使用返回的稳定 ID 构造 Run 路径，而不是依赖显示名称。
+
+```json
+[{"id":"assistant","name":"Assistant","model":"configured-model","status":"ready","toolCount":2}]
+```
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `id` | string | Agent ID，用于请求路径 |
+| `name` | string | 显示名，未配置时回退到 ID |
+| `model` | string | 环境变量覆盖后的配置模型名，未设置时可能为空字符串 |
+| `status` | string | 列表只包含 `ready`；不可用 Agent 被过滤 |
+| `toolCount` | number | 配置中 `allowedTools` 的长度，未配置时为 0；不是实时工具总数，0 不代表无工具 |
+
+空列表返回 `[]`。列表不包含 API Key、系统提示词或完整能力定义。Run 创建时未知 Agent 返回 404 `{"error":"Agent not found"}`，不可用 Agent 返回 503 `{"error":"Agent unavailable"}`。
+
+基线：[Runtime 2.8.2 registry](https://github.com/zerone-agents/agent-runtime/blob/51cf183c56b0e0b493c70ab37f783f667a331ce0/src/registry.ts)。
 
 ## 获取 Agent 详情
 
@@ -65,13 +81,13 @@ curl -H "x-api-key: your-runtime-api-key" \
       "name": "code-review",
       "description": "Review code changes",
       "source": "user",
-      "location": "/home/user/.openagent/skills/code-review/SKILL.md"
+      "location": "/home/user/.agents/skills/code-review/SKILL.md"
     },
     {
       "name": "reflection",
       "description": "Reflect on outputs",
       "source": "project",
-      "location": "/workdir/.openagent/skills/reflection/SKILL.md"
+      "location": "/workdir/.agents/skills/reflection/SKILL.md"
     }
   ]
 }
@@ -107,7 +123,7 @@ curl -H "x-api-key: your-runtime-api-key" \
 }
 ```
 
-带 Subagent 的响应——Subagent 只返回 `{ description }`，不返回 `prompt`、`tools`、`model` 等内部字段：
+带 Subagent 的响应——每项只返回 `{ agent_id, description }`，不返回 prompt、tools、model 等内部字段：
 
 ```json
 {
@@ -117,10 +133,10 @@ curl -H "x-api-key: your-runtime-api-key" \
   "status": "ready",
   "maxTurns": 10,
   "hasSystemPrompt": true,
-  "subagents": {
-    "coder": { "description": "Write and edit code" },
-    "researcher": { "description": "Research topics on the web" }
-  }
+  "subagents": [
+    { "agent_id": "coder", "description": "Write and edit code" },
+    { "agent_id": "researcher", "description": "Research topics on the web" }
+  ]
 }
 ```
 
@@ -164,22 +180,25 @@ Agent 配置解析失败时（例如 `systemPromptFile` 找不到文件），`st
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
+| `maxSessionQueries` | number | 已配置的会话上下文查询数量上限 |
+| `fileTools` | string[] | 文件加载的自定义工具名称（非空时返回） |
+| `unavailableReason` | string | 不可用原因（已脱敏，仅不可用时可能返回） |
 | `permissionMode` | string | 工具权限模式：`default` / `acceptEdits` / `bypassPermissions` / `plan` / `dontAsk` / `auto` |
 | `allowedTools` | string[] | 工具白名单 |
 | `disallowedTools` | string[] | 工具黑名单 |
 | `availableSkills` | SkillSummary[] | **运行时层**：启动时扫描文件系统得出的实际可用 Skill 清单，仅在扫到至少 1 个时出现 |
-| `settingSources` | (`"user"` \| `"project"` \| `"local"`)[] | **配置层**：Skill 扫描来源：`user` → `~/.openagent/skills/`，`project` → `<cwd>/.openagent/skills/`，`local` → 预留（无操作） |
+| `settingSources` | (`"user"` \| `"project"` \| `"local"`)[] | **配置层**：Skill 扫描来源：`user` → `~/.agents/skills/`，`project` → `<cwd>/.agents/skills/`，`local` → 预留（无操作） |
 | `extraUserSkillDirs` | string[] | 额外的 user 级 Skill 目录 |
 | `mcpServers` | Record&lt;string, McpServerSummary&gt; | MCP server，已脱敏 |
-| `subagents` | Record&lt;string, \{ description: string \}&gt; | Subagent，仅含 `description` |
+| `subagents` | `{agent_id: string, description: string}[]` | 引用的 Agent 摘要 |
 | `datasets` | Record&lt;string, string&gt; | 数据集 ID 到描述的映射（运行时注入到 system prompt） |
 
 ## Skill 扫描与 SkillSummary
 
 Skill **完全基于文件系统**，没有白名单配置。Runtime 启动时按以下顺序扫描目录：
 
-1. `settingSources: ["user"]` → `~/.openagent/skills/` + `extraUserSkillDirs`
-2. `settingSources: ["project"]` → `<cwd>/.openagent/skills/`
+1. `settingSources: ["user"]` → `~/.agents/skills/` + `extraUserSkillDirs`
+2. `settingSources: ["project"]` → `<cwd>/.agents/skills/`
 
 所有扫描到的 SKILL.md 都会暴露给 Agent，没有过滤。同名 Skill 后扫描到的覆盖先扫描到的（project 覆盖 user）。扫描结果缓存在 `availableSkills` 字段，**重启 Runtime 才会刷新**——文件系统变化不会自动反映到详情接口。
 
@@ -189,7 +208,7 @@ Skill **完全基于文件系统**，没有白名单配置。Runtime 启动时�
 | --- | --- | --- |
 | `name` | string | Skill 名（取自 SKILL.md frontmatter 的 `name` 字段；未填则用所在目录名） |
 | `description` | string | Skill 描述（取自 SKILL.md frontmatter 的 `description` 字段，必填） |
-| `source` | `"user"` \| `"project"` | 来源层级：`user` = `~/.openagent/skills/` 或 `extraUserSkillDirs`；`project` = `<cwd>/.openagent/skills/` |
+| `source` | `"user"` \| `"project"` | 来源层级：`user` = `~/.agents/skills/` 或 `extraUserSkillDirs`；`project` = `<cwd>/.agents/skills/` |
 | `location` | string | SKILL.md 文件的绝对路径 |
 
 ## McpServerSummary 与脱敏策略
@@ -199,6 +218,9 @@ Skill **完全基于文件系统**，没有白名单配置。Runtime 启动时�
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
 | `transport` | `"stdio"` \| `"sse"` \| `"http"` | 传输方式 |
+| `connectionStatus` | string，可选 | `connected` 或 `error` |
+| `shared` | boolean，可选 | 是否与其他 Agent 共享连接 |
+| `error` | string，可选 | 已脱敏的连接失败原因 |
 
 stdio 专属（可选）：
 
@@ -219,7 +241,7 @@ sse / http 专属（可选）：
 
 ## Subagent 返回范围
 
-每个 Subagent 仅返回 `{ "description": string }`——保留让父 Agent 选择子代理的信息。不返回 `prompt`、`tools`、`disallowedTools`、`model`、`mcpServers`、`skills`、`maxTurns`。目前没有查看 Subagent 完整配置的单独端点。
+每个 Subagent 仅返回 `{ "agent_id": string, "description": string }`——保留让父 Agent 选择子代理的信息。不返回 `prompt`、`tools`、`disallowedTools`、`model`、`mcpServers`、`skills`、`maxTurns`。目前没有查看 Subagent 完整配置的单独端点。
 
 ## 兼容性
 

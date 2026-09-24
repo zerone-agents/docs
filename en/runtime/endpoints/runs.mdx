@@ -1,115 +1,212 @@
 ---
 title: "Runs API"
-description: "Reference for running Agents and cancelling execution."
+description: "Request fields, JSON responses, SSE events, and runnable clients."
 ---
 
-# Runs API
+import RuntimeEvents from "/snippets/runtime-http-events.mdx";
+import RuntimeClients from "/snippets/runtime-http-clients.mdx";
 
-`POST /v1/agents/:agentId/runs` supports both streaming and blocking responses on the same endpoint via **`Accept` header content negotiation** (Streamable HTTP). The request body must include `message`; the response returns a transport identifier through the `X-Run-ID` header.
+## Create a Run
 
-## Streaming (SSE)
+`POST /v1/agents/:agentId/runs`. Send `Content-Type: application/json`; see [API Reference](/en/runtime/api-reference) for authentication and complete Base URLs. All fields except `message` are optional.
 
-Send `Accept: text/event-stream` to receive token-level streaming with `partial_message` events (text deltas, thinking chunks, tool_use progress):
+| Field | Type | Required / default | Meaning |
+| --- | --- | --- | --- |
+| `message` | string | Required; no default | Required nonempty task text; the route only checks truthiness, so validate the type yourself |
+| `sessionId` | string | Optional; new session | Resume an existing session; the SDK creates a new one when omitted |
+| `maxSessionQueries` | number | Optional; Agent setting (unlimited if unset) | Per-request override for the number of user queries in model context. A query includes the input and complete tool loop. Omission preserves Agent configuration; this is not per-Run maxTurns and does not delete saved history |
+| `runId` | string | Optional; generated UUID | Caller-supplied UUID-format ID, otherwise generated. Collision with an active or retained terminal record returns 409; not an idempotency key |
+| `stream` | boolean / `"raw"` / `"block"` | Optional; true | Defaults to raw SSE; Accept negotiation below takes precedence |
+| `attachments` | array | Optional; no attachments | Optional upload descriptors containing id/name/mime/path (strings) and size (nonnegative integer); must reference actual uploaded files, not arbitrary server paths |
 
-```bash
-curl -N -X POST http://localhost:3000/v1/agents/assistant/runs \
-  -H "Content-Type: application/json" \
-  -H "Accept: text/event-stream" \
-  -d '{"message":"Hello"}'
-```
+The old `maxSessionTurns` field returns 400 even if the new field is also present. Use only `maxSessionQueries`. Supply a standard 8-4-4-4-12 hexadecimal UUID for `runId`, generating a fresh ID for each new task.
 
-Example event stream:
+Use an integer of at least 2 for `maxSessionQueries`. The SDK enables its threshold check only for values of at least 2 and compacts context when exceeded; this is not an exact token limit.
 
-```text
-event: system
-data: {"type":"system","subtype":"init",...}
+Empty, null, or omitted attachments use the text-only path. Nonempty attachments are validated for existence, size, and path before execution; `X-Expected-Container-Id`, when provided, also checks container generation. Attachment errors contain `error`, `code`, and optionally `path`. See [Files API](/en/runtime/endpoints/files) for file operations.
 
-event: partial_message
-data: {"type":"partial_message","partial":{"type":"thinking","text":"Let me..."}}
+## Response modes
 
-event: partial_message
-data: {"type":"partial_message","partial":{"type":"text","text":"Hello!"}}
+| Accept | stream | Response |
+| --- | --- | --- |
+| `application/json` (without SSE) | any | JSON |
+| `text/event-stream` (including JSON + SSE) | `"block"` | SSE complete-message mode |
+| `text/event-stream` | other or omitted | SSE incremental mode |
+| neither type matched | `false` | JSON |
+| neither type matched | `"block"` | SSE complete-message mode |
+| neither type matched | other or omitted | SSE incremental mode |
 
-event: partial_message
-data: {"type":"partial_message","partial":{"type":"tool_use","tool_name":"Read",...}}
+Negotiation uses substring matching, not Accept q weights. SSE wins when both types are declared; `stream: false` does not override SSE Accept. Block mode does not request top-level `partial_message` events, but retains other lifecycle events; it is not a final-result-only mode.
 
-event: assistant
-data: {"type":"assistant","message":{"role":"assistant","content":[...]}}
+## JSON response
 
-event: tool_result
-data: {"type":"tool_result","result":{...}}
-
-event: result
-data: {"type":"result","subtype":"success",...}
-
-event: done
-data: {}
-```
-
-SSE clients must handle `system`, message events, `cancelled`, errors, and `done`, then close their consumption loop after `done`.
-
-## SSE block mode
-
-Set `stream: "block"` in the request body to receive SSE with complete messages only—no `partial_message` events. Useful when you want streaming but don't need token-level granularity:
-
-```bash
-curl -N -X POST http://localhost:3000/v1/agents/assistant/runs \
-  -H "Content-Type: application/json" \
-  -H "Accept: text/event-stream" \
-  -d '{"message":"Hello","stream":"block"}'
-```
-
-## Blocking (JSON)
-
-Send `Accept: application/json` to receive the complete result as a single JSON response:
-
-```bash
-curl -X POST http://localhost:3000/v1/agents/assistant/runs \
-  -H "Content-Type: application/json" \
-  -H "Accept: application/json" \
-  -d '{"message":"Hello"}'
-```
-
-### Error responses (blocking mode)
-
-If the upstream LLM fails (rate limit, auth failure, connection error, etc.), the response is a non-200 status with `state: "failed"` instead of a success-looking empty result:
-
-| Status code | Meaning |
-| --- | --- |
-| `429` | Upstream rate limit (`errorType: "rate_limit"`) |
-| `502` | All other upstream failures (e.g. `errorType: "auth"`, `"error_during_execution"`) |
+Success returns HTTP 200 (illustrative values):
 
 ```json
 {
-  "runId": "...",
-  "sessionId": "...",
+  "runId": "c1b8aa1e-d2c3-4abc-8abc-123456789abc",
+  "sessionId": "session-example",
+  "text": "Hello!",
+  "usage": {
+    "input_tokens": 20,
+    "output_tokens": 5
+  },
+  "numTurns": 1,
+  "durationMs": 520
+}
+```
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `runId`, `sessionId` | string | Run and session identifiers |
+| `text` | string | Final text; may contain partial output on failure |
+| `numTurns` | number | SDK turns in this execution |
+| `durationMs` | number | Execution duration in milliseconds |
+| `usage` | object | TokenUsage: numeric `input_tokens` and `output_tokens` |
+
+TokenUsage may additionally contain numeric `cache_creation_input_tokens`, `cache_read_input_tokens`, and `total_input_tokens`. Successful responses do not include `state: "completed"`.
+
+SDK failures add `state: "failed"`, `error: string`, optional `errorType: string` and `errors: string[]`, retaining the result fields above. Upstream rate limiting returns HTTP 429; other SDK failures return 502. Empty text does not imply success.
+
+```json
+{
+  "runId": "c1b8aa1e-d2c3-4abc-8abc-123456789abc",
+  "sessionId": "session-example",
   "state": "failed",
-  "error": "HTTP 429: too many requests",
+  "error": "Rate limit exceeded",
   "errorType": "rate_limit",
-  "errors": ["HTTP 429: too many requests"],
+  "errors": [
+    "Rate limit exceeded"
+  ],
   "text": "",
-  "usage": {},
+  "usage": {
+    "input_tokens": 0,
+    "output_tokens": 0
+  },
   "numTurns": 0,
   "durationMs": 5
 }
 ```
 
-`text` may contain partial output generated before the failure. Clients should check the HTTP status code (or the `state` / `error` fields) to distinguish success from failure. A run cancelled via `POST /v1/runs/:runId/cancel` still returns `200` with `state: "cancelled"`—cancellation takes precedence over error reporting.
+Cancellation takes precedence over failure. HTTP 200 includes `state: "cancelled"` and `reason` (`client_request` / `disconnect` / `shutdown`). If the SDK resolves, `text/usage/numTurns/durationMs` remain present. If interruption makes the SDK throw, all four are omitted:
 
-## Backward compatibility
+```json
+{
+  "runId": "c1b8aa1e-d2c3-4abc-8abc-123456789abc",
+  "sessionId": "session-example",
+  "state": "cancelled",
+  "reason": "client_request"
+}
+```
 
-The legacy `stream` body field is still supported when no `Accept` header is provided:
+## HTTP errors
 
-| `stream` value | Behavior |
+| HTTP | Meaning |
 | --- | --- |
-| `true` or `"raw"` (default) | SSE with `partial_message` events |
-| `"block"` | SSE without `partial_message` events |
-| `false` | JSON blocking response |
+| 400 | Missing message, legacy field, invalid UUID, or attachments; missing message returns `{"error":"Invalid request: message is required"}` |
+| 401 | Missing or invalid API Key; see API Reference |
+| 404 | `{"error":"Agent not found"}` |
+| 409 | `{"error":"Run ID conflict","runId":"c1b8aa1e-d2c3-4abc-8abc-123456789abc"}` |
+| 412 / 413 | Attachment container generation mismatch / attachment size or count limit |
+| 503 | Unavailable Agent, shutdown, or unavailable attachment container generation; distinguish error/code |
+| 429 / 502 | JSON SDK rate limit / other failure |
+| 500 | Unconverted exception; do not assume the response is JSON |
 
-For new integrations, prefer the `Accept` header approach (Streamable HTTP), which follows standard HTTP content negotiation.
+Once a Run is registered, both JSON and SSE responses set `X-Run-ID`. Pre-registration errors such as validation failure, 404, and conflict do not carry it. Pre-generating runId lets you cancel before a blocking response arrives.
 
-## Cancel a Run
+## SSE field reference
 
-`POST /v1/runs/:runId/cancel`
+Each frame contains an `event: name` and `data: JSON`, followed by a blank line. SDK event names match the top-level `type`; Runtime's `error/cancelled/done` do not have type fields. Tolerate unknown events and additive fields. Types below match SDK 3.3.1.
 
-Cancellation is idempotent, but returns 404 after the terminal-state cache expires. See [Run lifecycle](/en/runtime/run-lifecycle) for status codes.
+Once SSE starts, an upstream failure cannot change the HTTP status to 429/502. Inspect result/error events; the initial HTTP 200 alone does not mean success.
+
+### system
+
+Every top-level system event contains `type: "system"`, `subtype`, and a Runtime-injected `runId`, not just init.
+
+| subtype | Fields |
+| --- | --- |
+| `init` | `session_id: string`, `tools: string[]`, `model: string`, `cwd: string`, `mcp_servers: {name: string, status: string}[]`, `permission_mode: string`; optional `uuid: string`, `skills: string[]`, `system_prompt: string` |
+| `skills_updated` | `skills: string[]`; optional `added: string[]`, `removed: string[]` |
+| `compact_boundary` | optional `summary: string` |
+| `warning`, `status` | `message: string` |
+| `task_notification` | `task_id: string`, `status: string`; optional `message: string` |
+| `rate_limit` | `message: string`; optional `retry_after_ms: number` |
+| `retry` | `attempt: number` (one-based), `error_type: string`, `delay_ms: number` |
+
+### Message events
+
+| event | Fields |
+| --- | --- |
+| `user` | `type: "user"`, `uuid: string`, `timestamp: string`; identifies user input without including message content |
+| `assistant` | `type: "assistant"`, `uuid: string`, `timestamp: string`, `message: {role: "assistant", content: ContentBlock[]}`; optional `session_id: string`, `parent_tool_use_id: string or null`, `usage: TokenUsage` |
+| `partial_message` | `type: "partial_message"`, `partial: {type: "text" or "thinking" or "tool_use", text?: string, tool_name?: string, tool_use_id?: string}` |
+| `tool_result` | `type: "tool_result"`, `result: {tool_use_id: string, tool_name: string, output: string, is_error?: boolean, metadata?: unknown}` |
+| `tools_complete` | `type: "tools_complete"`, `tool_use_ids: string[]`, `tool_results_count: number`, `results: {tool_use_id: string, tool_name: string, is_error: boolean}[]` |
+| `compact` | `type: "compact"`, `phase: "start" or "progress" or "end"`; optional `text: string`, `summary: string` |
+
+Assistant ContentBlock is `{type:"text",text:string}`, `{type:"thinking",thinking:string}`, or `{type:"tool_use",id:string,name:string,input:unknown}`. Do not append complete assistant text to already-rendered deltas; replace the corresponding incremental display instead.
+
+### subagent
+
+Contains `type: "subagent"`, `parent_tool_use_id: string`, and `event`; optional `session_id: string`, `task_index: number`, and `task_description: string`.
+
+The nested event can be assistant, tool_result, partial_message, system/init, or `{type:"subtask_completed",status:"completed"|"failed"|"aborted",output:string|null,error:string|null,toolsUsed:string[],maxTurnsHit:boolean}`. `subtask_completed` is not a standalone SSE event. Runtime does not recursively decorate nested events with runId/AIGC fields.
+
+### result
+
+Required: `type: "result"`, `subtype: string`, and Runtime-injected `runId`. Subtypes include `success`, `error_max_turns`, `error_during_execution`, and `error_max_budget_usd`; additional strings are allowed.
+
+| Optional fields | Type |
+| --- | --- |
+| `uuid`, `session_id`, `result` | string |
+| `is_error`, `truncated` | boolean |
+| `num_turns`, `duration_ms`, `duration_api_ms`, `total_cost_usd` | number |
+| `stop_reason` | string / null |
+| `usage` | TokenUsage |
+| `model_usage` | `Record<string, {input_tokens: number, output_tokens: number}>` |
+| `permission_denials` | `{tool: string, reason: string}[]` |
+| `structured_output` | unknown |
+| `errors` | string[] |
+| `error_type` | `connection` / `rate_limit` / `overloaded` / `server` / `auth` / `prompt_too_long` / `unknown` |
+| `cost` | number; deprecated |
+
+SSE uses SDK snake_case fields such as `session_id` and `num_turns`, unlike JSON's camelCase. Inspect result for the business outcome, then wait for done; result alone does not end the transport.
+
+### Transport completion
+
+| event | data | Meaning |
+| --- | --- | --- |
+| `error` | `{"error":"Stream failed"}` | Transport error when the generator throws |
+| `cancelled` | `{"runId":"c1b8aa1e-d2c3-4abc-8abc-123456789abc","reason":"client_request"}` | Cancellation; reason may also be disconnect or shutdown |
+| `done` | `{}` | Stop consuming; does not alone mean business success |
+
+Cancellation takes precedence over errors. When the connection is writable, cancellation ends with cancelled followed by done. Failure may appear as an error result subtype or an error event. Disconnecting requests cancellation of the underlying execution; terminal delivery is not guaranteed after disconnect. There are no event IDs, reconnect cursors, or replay. Do not automatically resend the POST: tools might execute twice.
+
+## Event examples
+
+Each frame below is an independent format example, not a required sequence for one Run. IDs, model names, and paths are illustrative.
+
+<RuntimeEvents />
+
+## Client examples
+
+Set actual `RUNTIME_URL`, `RUNTIME_API_KEY`, and `AGENT_ID` first. Node examples use Node 24; Python uses only the standard library. No SDK is required. Save Node blocks as `.mjs` and Python as `.py` before running. Browser EventSource cannot make this POST with a JSON body and API Key; use fetch.
+
+<RuntimeClients />
+
+## Generated-content labels
+
+When AIGC is enabled, JSON responses and top-level system/result events may include `aigc`: required `Label: "1"|"2"|"3"`, `ContentProducer: string`, and `ProduceID: string`; signing configuration adds `ReservedCode1: string`. The labels denote generated, possibly generated, and suspected generated content. Reserved type fields `ContentPropagator/PropagateID/ReservedCode2` are not populated automatically by Runtime.
+
+When explicit hints are enabled, JSON and result also include `aigcExplicitHint: true`; system does not. Preserve the labels and display an AI-generated notice when requested. See the [AIGC configuration source](https://github.com/zerone-agents/agent-runtime/blob/51cf183c56b0e0b493c70ab37f783f667a331ce0/src/aigc.ts) for original fields.
+
+See [Compliance](/en/runtime/compliance) for deployment context.
+
+## Concurrency limits
+
+Runtime 2.8.2's HTTP Run route has no built-in concurrency quota or rate limiter and creates a separate Agent instance per request. This does not guarantee unlimited concurrency: providers, gateways, tools, and host resources impose limits. Serialize writes to the same Session to avoid competing history writes. There is no built-in durable queue or automatic recovery protocol.
+
+See [Run lifecycle](/en/runtime/run-lifecycle) for cancellation status codes and [Session](/en/runtime/sessions) for multi-turn history.
+
+Baseline: Runtime 2.8.2 [Run router](https://github.com/zerone-agents/agent-runtime/blob/51cf183c56b0e0b493c70ab37f783f667a331ce0/src/router/agent.ts), [SSE forwarding](https://github.com/zerone-agents/agent-runtime/blob/51cf183c56b0e0b493c70ab37f783f667a331ce0/src/sse.ts), and SDK 3.3.1 types resolved by its release lockfile.

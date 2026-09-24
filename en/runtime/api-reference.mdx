@@ -3,7 +3,15 @@ title: "API Reference"
 description: "Overview of Agent Runtime HTTP endpoints."
 ---
 
-# API Reference
+## Base URL
+
+This reference and its linked endpoints were verified against Runtime **2.8.2** (`runtime-v2.8.2`) and SDK **3.3.1** from the release lockfile. A separate installation may resolve a newer SDK; check your deployed versions.
+
+Use the complete Runtime URL from the deployment dialog, remove its trailing slash, and append the endpoint. For example, `https://agents.example.com/my-agent` becomes `https://agents.example.com/my-agent/v1/agents`. Keep the gateway prefix and do not duplicate `/v1`. Hub's Kong route strips the prefix before forwarding to Runtime. The prefix need not match the Runtime Agent ID; retrieve IDs from the Agent list first.
+
+For a direct connection, the example Base URL is `http://localhost:3000`. Authentication and errors below describe Runtime; gateways may impose additional authentication or return their own errors.
+
+## Endpoint index
 
 Except for health checks, Runtime endpoints use the `/v1` prefix.
 
@@ -16,9 +24,96 @@ Except for health checks, Runtime endpoints use the `/v1` prefix.
 | `POST` | `/v1/agents/:id/runs` | Run an Agent |
 | `POST` | `/v1/runs/:runId/cancel` | Cancel execution |
 | `GET` | `/v1/sessions` | List Sessions |
+| `GET` | `/v1/sessions/:id` | Session metadata and messages |
+| `DELETE` | `/v1/sessions/:id` | Delete a Session |
 | `GET` | `/v1/files` | List files |
 
 When `ZERONE_AGENT_HTTP_API_KEY` or `auth.apiKey` is configured, `/v1/*` requests must include `x-api-key`. The environment variable takes precedence.
 
-See [Runs API](/en/runtime/endpoints/runs), [Agent API](/en/runtime/endpoints/agents), and [Files API](/en/runtime/endpoints/files) for detailed requests and responses.
+## Authentication errors
 
+The two HTTP 401 responses are:
+
+```json
+{
+  "error": "Unauthorized",
+  "reason": "missing x-api-key header"
+}
+```
+
+```json
+{
+  "error": "Unauthorized",
+  "reason": "invalid api key"
+}
+```
+
+After authentication, unknown routes normally return Hono's plain-text 404 (`404 Not Found`), not JSON. Check status and Content-Type before parsing. During shutdown, mutating requests may return 503 with `{"error":"Runtime is shutting down","code":"shutting_down"}`.
+
+## Metrics
+
+`GET /v1/metrics` returns JSON:
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `totalRequests` | number | Runs recorded in metrics, not all HTTP requests |
+| `totalTokens` | object | Numeric `input` and `output` token totals |
+| `totalCost` | number | Currently 0: HTTP routes do not supply costs |
+| `agentMetrics` | object | Agent ID mapped to `{requests, tokens: {input, output}, cost}` |
+| `uptime` | number | Milliseconds since the metrics collector was created |
+
+```json
+{
+  "totalRequests": 1,
+  "totalTokens": {
+    "input": 20,
+    "output": 5
+  },
+  "totalCost": 0,
+  "agentMetrics": {
+    "assistant": {
+      "requests": 1,
+      "tokens": {
+        "input": 20,
+        "output": 5
+      },
+      "cost": 0
+    }
+  },
+  "uptime": 15000
+}
+```
+
+Metrics are in memory and reset on restart. Successful JSON Runs count; cancelled or failed JSON Runs do not. SSE counts when its terminal callback receives final `result.usage`, so failed or cancelled streams with usage may also count. Do not treat these metrics as success counts or billing records.
+
+## Health
+
+`GET /health` does not require the Runtime API key:
+
+```json
+{
+  "status": "ok",
+  "version": "2.8.2",
+  "agents": 1,
+  "uptime": 1788842614000,
+  "capabilities": {
+    "attachmentExpectedGeneration": true
+  }
+}
+```
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `status` | string | Implementation allows `ok` / `degraded`, but checks the already-filtered ready list; `ok` does not prove every configuration loaded |
+| `version` | string | Runtime package version |
+| `agents` | number | Ready Agent count; 0 can still produce `ok` |
+| `uptime` | number | **Current Unix timestamp in milliseconds**, not elapsed uptime; differs from metrics |
+| `capabilities.attachmentExpectedGeneration` | boolean | Attachment container-generation validation support; currently true |
+
+## Related endpoints
+
+[Sessions](/en/runtime/sessions) covers session scope and response schemas. This page focuses on HTTP client integration, not an exhaustive list of optional subsystem routes.
+
+[Source baseline](https://github.com/zerone-agents/agent-runtime/tree/51cf183c56b0e0b493c70ab37f783f667a331ce0): `src/router/health.ts`, `src/auth.ts`, `src/metrics.ts`, and `src/router/agent.ts`.
+
+See [Runs API](/en/runtime/endpoints/runs), [Agent API](/en/runtime/endpoints/agents), and [Files API](/en/runtime/endpoints/files) for detailed requests and responses.

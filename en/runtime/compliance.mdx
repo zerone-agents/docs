@@ -5,7 +5,7 @@ description: "Configure generated-content labels and audit records in Runtime."
 
 # AIGC configuration
 
-Runtime offers an optional top-level `aigc` configuration. When enabled, each response includes an implicit `aigc` field and each run produces an audit record to support labeling workflows related to GB 45438-2025, the Chinese national standard for labeling AI-generated content.
+Runtime offers an optional top-level `aigc` configuration. When enabled, Run results include an implicit `aigc` field and each run produces an audit record to support labeling workflows related to GB 45438-2025, the Chinese national standard for labeling AI-generated content.
 
 Override configuration with `ZERONE_AGENT_AIGC_*` environment variables. Deployers must still conduct their own legal and compliance assessment for their region, content type, and operating entity.
 
@@ -71,50 +71,9 @@ Each run produces one audit record with this minimal field set:
 
 ## Label injection points
 
-The implicit label is injected at three points. Streaming responses use dual anchors at the head and tail of the stream to tolerate mid-stream disconnects:
+Runtime 2.8.2 injects `aigc` into JSON Run results, all top-level SSE `system` events, and `result` events without changing message text. With explicit hints enabled, JSON and result also include `aigcExplicitHint: true`; system does not. Pre-execution errors such as validation failures do not carry labels.
 
-<Tabs>
-  <Tab title="SSE stream head">
-    The SSE `system` init event carries the label:
-
-    ```json
-    {
-      "type": "system",
-      "subtype": "init",
-      "sessionId": "...",
-      "agentId": "...",
-      "aigc": { "Label": "1", "ContentProducer": "...", "ProduceID": "..." }
-    }
-    ```
-  </Tab>
-  <Tab title="SSE stream tail">
-    The SSE `result` event carries the same label and is the most important forensic anchor:
-
-    ```json
-    {
-      "type": "result",
-      "subtype": "success",
-      "text": "...",
-      "usage": {},
-      "aigc": { "Label": "1", "ContentProducer": "...", "ProduceID": "..." }
-    }
-    ```
-  </Tab>
-  <Tab title="Blocking JSON">
-    A blocking response (`stream: false`) carries the same label at the top level of the JSON body:
-
-    ```json
-    {
-      "sessionId": "...",
-      "text": "...",
-      "usage": {},
-      "numTurns": 3,
-      "durationMs": 1234,
-      "aigc": { "Label": "1", "ContentProducer": "...", "ProduceID": "..." }
-    }
-    ```
-  </Tab>
-</Tabs>
+See [Runs API](/en/runtime/endpoints/runs#generated-content-labels) for complete responses, SSE fields, and examples. SSE uses `session_id` / `result`, whereas JSON uses `sessionId` / `text`; do not mix these structures.
 
 ## Explicit labeling
 
