@@ -1,0 +1,170 @@
+<Tabs>
+<Tab title="curl">
+```bash
+export RUNTIME_URL='http://localhost:3000'
+export RUNTIME_API_KEY='your-runtime-api-key'
+export AGENT_ID='assistant'
+
+curl --fail-with-body -sS "$RUNTIME_URL/v1/agents/$AGENT_ID/runs" \
+  -H "x-api-key: $RUNTIME_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: application/json' \
+  -d '{"message":"Hello"}'
+
+curl --fail-with-body -N "$RUNTIME_URL/v1/agents/$AGENT_ID/runs" \
+  -H "x-api-key: $RUNTIME_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: text/event-stream' \
+  -d '{"message":"Hello","stream":"block"}'
+```
+</Tab>
+<Tab title="Python JSON">
+```python
+import json
+import os
+import urllib.error
+import urllib.parse
+import urllib.request
+
+base = os.environ["RUNTIME_URL"].rstrip("/")
+agent = urllib.parse.quote(os.environ["AGENT_ID"], safe="")
+headers = {"Content-Type": "application/json", "Accept": "application/json"}
+key = os.environ.get("RUNTIME_API_KEY")
+if key:
+    headers["x-api-key"] = key
+request = urllib.request.Request(
+    f"{base}/v1/agents/{agent}/runs",
+    data=json.dumps({"message": "Hello"}).encode(),
+    headers=headers,
+    method="POST",
+)
+try:
+    with urllib.request.urlopen(request, timeout=300) as response:
+        if "application/json" not in response.headers.get("Content-Type", ""):
+            raise RuntimeError("Expected JSON")
+        result = json.load(response)
+except urllib.error.HTTPError as error:
+    raise RuntimeError(
+        f"HTTP {error.code}: {error.read().decode(errors='replace')}"
+    ) from error
+if result.get("state") in ("failed", "cancelled"):
+    raise RuntimeError(json.dumps(result))
+print(result["sessionId"])
+print(result["text"])
+```
+</Tab>
+<Tab title="Node JSON">
+```javascript
+const base = process.env.RUNTIME_URL.replace(/\/$/, "");
+const agent = encodeURIComponent(process.env.AGENT_ID);
+const headers = {
+  "Content-Type": "application/json",
+  Accept: "application/json",
+};
+if (process.env.RUNTIME_API_KEY) headers["x-api-key"] = process.env.RUNTIME_API_KEY;
+const response = await fetch(`${base}/v1/agents/${agent}/runs`, {
+  method: "POST",
+  headers,
+  body: JSON.stringify({ message: "Hello" }),
+});
+const text = await response.text();
+if (!response.ok) throw new Error(`HTTP ${response.status}: ${text}`);
+if (!response.headers.get("content-type")?.includes("application/json")) {
+  throw new Error("Expected JSON");
+}
+const result = JSON.parse(text);
+if (["failed", "cancelled"].includes(result.state)) {
+  throw new Error(JSON.stringify(result));
+}
+console.log(result.sessionId, result.text);
+```
+</Tab>
+<Tab title="Node SSE">
+```javascript
+import { randomUUID } from "node:crypto";
+
+const base = process.env.RUNTIME_URL.replace(/\/$/, "");
+const agent = encodeURIComponent(process.env.AGENT_ID);
+const headers = {
+  "Content-Type": "application/json",
+  Accept: "text/event-stream",
+};
+if (process.env.RUNTIME_API_KEY) headers["x-api-key"] = process.env.RUNTIME_API_KEY;
+const controller = new AbortController();
+const abort = () => controller.abort();
+process.once("SIGINT", abort);
+let reader;
+try {
+  const response = await fetch(`${base}/v1/agents/${agent}/runs`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ message: "Hello", runId: randomUUID() }),
+    signal: controller.signal,
+  });
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status}: ${await response.text()}`);
+  }
+  if (!response.headers.get("content-type")?.includes("text/event-stream") || !response.body) {
+    throw new Error("Expected SSE");
+  }
+  console.error("Run:", response.headers.get("x-run-id"));
+  reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let finished = false;
+  let failure;
+  let cancellation;
+  let result;
+  function consume(frame) {
+    let event = "message";
+    const data = [];
+    for (const line of frame.split(/\r?\n/)) {
+      if (line.startsWith("event:")) event = line.slice(6).trim();
+      if (line.startsWith("data:")) data.push(line.slice(5).replace(/^ /, ""));
+    }
+    if (!data.length) return;
+    const payload = JSON.parse(data.join("\n"));
+    if (event === "partial_message" && payload.partial?.type === "text") {
+      process.stdout.write(payload.partial.text ?? "");
+    } else if (event === "result") {
+      result = payload;
+      if (payload.is_error || payload.subtype?.startsWith("error_")) {
+        failure = JSON.stringify(payload);
+      }
+    } else if (event === "error") {
+      failure = payload.error;
+    } else if (event === "cancelled") {
+      cancellation = payload.reason;
+    } else if (event === "done") {
+      finished = true;
+    }
+  }
+  while (!finished) {
+    const chunk = await reader.read();
+    buffer += decoder.decode(chunk.value, { stream: !chunk.done });
+    let boundary;
+    while ((boundary = /\r?\n\r?\n/.exec(buffer))) {
+      const frame = buffer.slice(0, boundary.index);
+      buffer = buffer.slice(boundary.index + boundary[0].length);
+      consume(frame);
+      if (finished) break;
+    }
+    if (chunk.done) break;
+  }
+  if (!finished) throw new Error("Stream ended without done; do not auto-retry");
+  if (cancellation) throw new Error(`Cancelled: ${cancellation}`);
+  if (failure) throw new Error(failure);
+  if (!result) throw new Error("No result received");
+  console.log("\nSession:", result.session_id);
+} finally {
+  if (reader) {
+    await reader.cancel().catch(() => {});
+    reader.releaseLock();
+  }
+  controller.abort();
+  process.removeListener("SIGINT", abort);
+}
+```
+</Tab>
+</Tabs>
+

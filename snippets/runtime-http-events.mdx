@@ -1,0 +1,65 @@
+```text
+event: system
+data: {"type":"system","subtype":"init","runId":"c1b8aa1e-d2c3-4abc-8abc-123456789abc","session_id":"session-example","tools":["Read"],"skills":[],"model":"configured-model","cwd":"/workspace","mcp_servers":[],"permission_mode":"default"}
+
+event: system
+data: {"type":"system","subtype":"skills_updated","runId":"c1b8aa1e-d2c3-4abc-8abc-123456789abc","skills":["review"],"added":["review"],"removed":[]}
+
+event: system
+data: {"type":"system","subtype":"compact_boundary","runId":"c1b8aa1e-d2c3-4abc-8abc-123456789abc","summary":"Previous context summarized."}
+
+event: system
+data: {"type":"system","subtype":"warning","runId":"c1b8aa1e-d2c3-4abc-8abc-123456789abc","message":"Context is large."}
+
+event: system
+data: {"type":"system","subtype":"status","runId":"c1b8aa1e-d2c3-4abc-8abc-123456789abc","message":"Working"}
+
+event: system
+data: {"type":"system","subtype":"task_notification","runId":"c1b8aa1e-d2c3-4abc-8abc-123456789abc","task_id":"task-1","status":"completed","message":"Finished"}
+
+event: system
+data: {"type":"system","subtype":"rate_limit","runId":"c1b8aa1e-d2c3-4abc-8abc-123456789abc","retry_after_ms":1000,"message":"Retry later"}
+
+event: system
+data: {"type":"system","subtype":"retry","runId":"c1b8aa1e-d2c3-4abc-8abc-123456789abc","attempt":1,"error_type":"connection","delay_ms":1000}
+
+event: user
+data: {"type":"user","uuid":"message-user","timestamp":"2026-09-08T10:00:00.000Z"}
+
+event: partial_message
+data: {"type":"partial_message","partial":{"type":"text","text":"Hello"}}
+
+event: partial_message
+data: {"type":"partial_message","partial":{"type":"thinking","text":"Checking the request"}}
+
+event: partial_message
+data: {"type":"partial_message","partial":{"type":"tool_use","tool_name":"Read","tool_use_id":"tool-1"}}
+
+event: assistant
+data: {"type":"assistant","uuid":"message-assistant","timestamp":"2026-09-08T10:00:01.000Z","session_id":"session-example","message":{"role":"assistant","content":[{"type":"tool_use","id":"tool-1","name":"Read","input":{"file_path":"/workspace/notes.txt"}}]}}
+
+event: tool_result
+data: {"type":"tool_result","result":{"tool_use_id":"tool-1","tool_name":"Read","output":"Example notes","is_error":false}}
+
+event: tools_complete
+data: {"type":"tools_complete","tool_use_ids":["tool-1"],"tool_results_count":1,"results":[{"tool_use_id":"tool-1","tool_name":"Read","is_error":false}]}
+
+event: compact
+data: {"type":"compact","phase":"end","summary":"Earlier conversation summarized."}
+
+event: subagent
+data: {"type":"subagent","parent_tool_use_id":"task-tool-1","session_id":"subsession-example","task_index":0,"task_description":"Review notes","event":{"type":"subtask_completed","status":"completed","output":"Reviewed","error":null,"toolsUsed":["Read"],"maxTurnsHit":false}}
+
+event: result
+data: {"type":"result","subtype":"success","runId":"c1b8aa1e-d2c3-4abc-8abc-123456789abc","session_id":"session-example","result":"Hello!","is_error":false,"num_turns":1,"duration_ms":520,"usage":{"input_tokens":20,"output_tokens":5}}
+
+event: error
+data: {"error":"Stream failed"}
+
+event: cancelled
+data: {"runId":"c1b8aa1e-d2c3-4abc-8abc-123456789abc","reason":"client_request"}
+
+event: done
+data: {}
+```
+

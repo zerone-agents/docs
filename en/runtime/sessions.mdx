@@ -19,5 +19,63 @@ A Session is not a Run: Sessions retain multi-turn context, while a Run represen
 
 <Note>Runtime Sessions are intended for interaction context. For long-term auditing, retrieval, or cross-service orchestration, store business records in Hub or your persistence layer.</Note>
 
-[View session routing source](https://github.com/zerone-agents/agent-runtime/blob/0e09d79cd935325e27644586ac13aafcbf2eeab1/src/router/session.ts)
+## Storage scope
 
+These endpoints access the SDK's global session directory (default `~/.agents/sessions`), not an Agent-partitioned list. There is no user-level filtering, pagination, or Agent filter. Processes sharing a home directory or mounted volume may see the same sessions. A Runtime API Key is not per-user session authorization; enforce tenant isolation through deployment boundaries or gateway authorization.
+
+## Response structure
+
+The list returns `SessionMetadata[]`; an empty list is `[]`, without a `data` wrapper. Details return `{metadata: SessionMetadata, messages: NormalizedMessageParam[]}`. Illustrative response:
+
+```json
+{
+  "metadata": {
+    "id": "session-example",
+    "cwd": "/workspace",
+    "model": "configured-model",
+    "createdAt": "2026-09-08T10:00:00.000Z",
+    "updatedAt": "2026-09-08T10:01:00.000Z",
+    "messageCount": 2
+  },
+  "messages": [
+    {
+      "role": "user",
+      "content": "Hello"
+    },
+    {
+      "role": "assistant",
+      "content": [
+        {
+          "type": "text",
+          "text": "Hello!"
+        }
+      ]
+    }
+  ]
+}
+```
+
+| Metadata field | Type | Meaning |
+| --- | --- | --- |
+| `id` | string | Session identifier; pass as `sessionId` in subsequent Runs |
+| `cwd`, `model` | string | Working directory and model name |
+| `createdAt`, `updatedAt` | string | ISO timestamps |
+| `messageCount` | number | Message count |
+| `provider`, `summary` | string, optional | Model provider identifier and summary |
+| `lastInputTokens`, `lastOutputTokens` | number, optional | Last recorded token counts |
+
+History messages are not SSE events. Each contains `role: "user" | "assistant"` and `content` (a string or content-block array). Optional fields are `id: string`, `timestamp: string`, `rawUsage: unknown`, and `_snapshot: {beforeHash: string}`. Older messages may lack timestamps; do not depend on private snapshot fields.
+
+| Block type | Fields |
+| --- | --- |
+| `text` | `text: string` |
+| `thinking` | `thinking: string` |
+| `tool_use` | `id: string`, `name: string`, `input: unknown` |
+| `tool_result` | `tool_use_id: string`, `content: string or array`, optional `is_error: boolean` |
+| `image` | `source: unknown` (model-specific structure) |
+
+## Deletion result
+
+Successful deletion returns HTTP 200: `{"ok":true}`. Reading or deleting a missing session (including repeated deletion) returns HTTP 404: `{"error":"Session not found"}`. Deleting a session does not cancel an active Run.
+
+Verified against the Runtime 2.8.2 [Session router](https://github.com/zerone-agents/agent-runtime/blob/51cf183c56b0e0b493c70ab37f783f667a331ce0/src/router/session.ts) and SDK 3.3.1 `session.d.ts` / `types.d.ts`.

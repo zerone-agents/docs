@@ -7,8 +7,8 @@ description: "识别 runId、取消执行并处理断连与终态。"
 
 每次 `POST /v1/agents/:agentId/runs` 执行都会被分配一个唯一的 `runId`（UUID），用于传输层标识。该 ID 通过以下方式暴露：
 
-- 响应头 `X-Run-ID`（SSE 和 JSON 响应都有）
-- SSE 初始 `system` 事件的 `runId` 字段
+- 注册成功后的响应头 `X-Run-ID`（SSE 和 JSON；注册前错误不带此头）
+- SSE 顶层 `system` 和 `result` 事件的 `runId` 字段
 - JSON 响应体的 `runId` 字段
 
 ## 取消 run
@@ -23,20 +23,20 @@ POST /v1/runs/:runId/cancel
 
 | 场景 | 状态码 | 响应体 |
 | --- | --- | --- |
-| 已触发取消 | `202` | `{ runId, state: "cancelling" }` |
+| 已触发取消 | `202` | `{ runId, state: "cancelling", reason: "client_request" }` |
 | 重复取消（幂等） | `202` | `{ runId, state: "cancelling" \| "cancelled", reason }` |
-| run 已处于非取消的终态 | `409` | `{ runId, state: "completed" \| "failed" }` |
+| run 已处于非取消的终态 | `409` | `{ runId, state: "completed" \| "failed", reason? }` |
 | 未知或已过期的 runId | `404` | `{ error: "Run not found" }` |
 
-终态缓存 TTL 为 **5 分钟**，过期后重复取消返回 `404`。
+终态内存缓存默认 TTL 为 **5 分钟**，由周期清理任务移除；清理后重复取消返回 `404`。重启也会清空 Run 记录。
 
 ## SSE 取消语义
 
-当 run 被取消时（显式 API 调用或客户端断连），SSE 流依次发送 `cancelled` 与 `done` 事件：
+当 Run 被取消且连接仍可写时，SSE 流依次发送 `cancelled` 与 `done`。断连客户端不能保证收到这些事件：
 
 ```text
 event: cancelled
-data: {"runId":"...","reason":"client_request|disconnect"}
+data: {"runId":"c1b8aa1e-d2c3-4abc-8abc-123456789abc","reason":"client_request"}
 
 event: done
 data: {}
@@ -44,6 +44,7 @@ data: {}
 
 - `reason=client_request`：显式调用 `POST /v1/runs/:runId/cancel`。
 - `reason=disconnect`：SSE 客户端断开连接。
+- `reason=shutdown`：Runtime 关停。
 
 <Warning>客户端断连等同于静默取消：关闭 SSE 连接会中止底层 Agent 执行。Runtime 不区分“主动取消”和“网络中断”，两者都会停止 run，以避免浪费 token。</Warning>
 
@@ -58,4 +59,6 @@ data: {}
 
 ## 关停语义
 
-进程关停时的排空由包装 Runtime 进程的外部编排器（例如 agent-deployer）调用 `RunRegistry.closeAll()`，在收到 SIGTERM 时排空进行中的 run。Runtime 自身不安装信号处理器——容器级 SIGTERM/KILL 由编排器负责。
+Runtime 2.8.2 CLI 的 serve 命令处理 SIGINT 和 SIGTERM，调用 host.stop()：拒绝新写请求、取消 Run、等待已进入的请求和资源清理。嵌入式调用方需要自行调用 host.stop()。SIGKILL 无法优雅处理；不要假定此时能收到终态。
+
+请求与事件字段见 [Runs API](/zh/runtime/endpoints/runs)。基线：[CLI](https://github.com/zerone-agents/agent-runtime/blob/51cf183c56b0e0b493c70ab37f783f667a331ce0/src/cli.ts)、[RuntimeHost](https://github.com/zerone-agents/agent-runtime/blob/51cf183c56b0e0b493c70ab37f783f667a331ce0/src/runtime.ts)。

@@ -19,4 +19,63 @@ Session 是一组连续交互的会话上下文。调用方在后续请求中复
 
 <Note>Runtime 的 Session 适合交互上下文；需要长期审计、检索或跨服务编排时，应由 Hub 或你的持久化层保存业务记录。</Note>
 
-[查看 Session 路由源码](https://github.com/zerone-agents/agent-runtime/blob/0e09d79cd935325e27644586ac13aafcbf2eeab1/src/router/session.ts)
+## 存储范围
+
+接口操作 SDK 的全局会话目录（默认 `~/.agents/sessions`），不是按 Agent 分区的列表，没有用户级过滤、分页或 Agent 筛选参数。共享用户目录或挂载卷的进程可能看到同一批会话。Runtime API Key 不提供逐用户会话授权；多租户隔离需要部署隔离或网关授权。
+
+## 响应结构
+
+列表返回 `SessionMetadata[]`，空列表为 `[]`，没有外层 `data` 包装。详情返回 `{metadata: SessionMetadata, messages: NormalizedMessageParam[]}`。以下为示意数据：
+
+```json
+{
+  "metadata": {
+    "id": "session-example",
+    "cwd": "/workspace",
+    "model": "configured-model",
+    "createdAt": "2026-09-08T10:00:00.000Z",
+    "updatedAt": "2026-09-08T10:01:00.000Z",
+    "messageCount": 2
+  },
+  "messages": [
+    {
+      "role": "user",
+      "content": "Hello"
+    },
+    {
+      "role": "assistant",
+      "content": [
+        {
+          "type": "text",
+          "text": "Hello!"
+        }
+      ]
+    }
+  ]
+}
+```
+
+| 元数据字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `id` | string | 会话标识；后续 Run 的 `sessionId` |
+| `cwd`、`model` | string | 工作目录、模型名 |
+| `createdAt`、`updatedAt` | string | ISO 时间 |
+| `messageCount` | number | 消息数量 |
+| `provider`、`summary` | string，可选 | 模型服务标识、摘要 |
+| `lastInputTokens`、`lastOutputTokens` | number，可选 | 最近记录的 Token 数 |
+
+历史消息不是 SSE 事件。每条包含 `role: "user" | "assistant"` 和 `content`（字符串或内容块数组）。可选字段为 `id: string`、`timestamp: string`、`rawUsage: unknown`、`_snapshot: {beforeHash: string}`。旧消息可能没有时间戳；不要依赖私有快照字段。
+
+| 内容块 type | 字段 |
+| --- | --- |
+| `text` | `text: string` |
+| `thinking` | `thinking: string` |
+| `tool_use` | `id: string`、`name: string`、`input: unknown` |
+| `tool_result` | `tool_use_id: string`、`content: string或数组`、可选 `is_error: boolean` |
+| `image` | `source: unknown`（模型相关结构） |
+
+## 删除结果
+
+删除成功返回 HTTP 200：`{"ok":true}`。读取或删除不存在的会话（包括再次删除）返回 HTTP 404：`{"error":"Session not found"}`。删除会话不会取消正在执行的 Run。
+
+核实基线：Runtime 2.8.2 [Session 路由](https://github.com/zerone-agents/agent-runtime/blob/51cf183c56b0e0b493c70ab37f783f667a331ce0/src/router/session.ts)，SDK 3.3.1 的 `session.d.ts` / `types.d.ts`。

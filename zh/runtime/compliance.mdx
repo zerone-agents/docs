@@ -5,7 +5,7 @@ description: "配置 Runtime 的生成式人工智能内容标识与审计记录
 
 # AIGC 合规配置
 
-Runtime 提供可选的顶层 `aigc` 配置。启用后，每个响应携带隐式 `aigc` 字段，并生成逐次运行的审计记录，用于支持 GB 45438-2025《网络安全技术 人工智能生成合成内容标识方法》相关标识流程。
+Runtime 提供可选的顶层 `aigc` 配置。启用后，Run 结果携带隐式 `aigc` 字段，并生成逐次运行的审计记录，用于支持 GB 45438-2025《网络安全技术 人工智能生成合成内容标识方法》相关标识流程。
 
 配置可以由 `ZERONE_AGENT_AIGC_*` 环境变量覆盖。部署方仍需根据服务地区、内容类型和运营主体完成自己的法律与合规评估。
 
@@ -71,50 +71,9 @@ Runtime 提供可选的顶层 `aigc` 配置。启用后，每个响应携带隐�
 
 ## 标识注入点
 
-隐式标识注入到三处，流式响应采用首尾双锚点，应对中途断流：
+Runtime 2.8.2 在 JSON Run 结果、所有顶层 SSE `system` 事件以及 `result` 事件中注入 `aigc`，不修改消息正文。启用显式提示后，JSON 和 result 还带 `aigcExplicitHint: true`；system 不带此字段。校验失败等前置错误并不携带标识。
 
-<Tabs>
-  <Tab title="SSE 流首">
-    SSE 的 `system` init 事件携带标识：
-
-    ```json
-    {
-      "type": "system",
-      "subtype": "init",
-      "sessionId": "...",
-      "agentId": "...",
-      "aigc": { "Label": "1", "ContentProducer": "...", "ProduceID": "..." }
-    }
-    ```
-  </Tab>
-  <Tab title="SSE 流尾">
-    SSE 的 `result` 事件携带同一份标识，是最关键的取证锚点：
-
-    ```json
-    {
-      "type": "result",
-      "subtype": "success",
-      "text": "...",
-      "usage": {},
-      "aigc": { "Label": "1", "ContentProducer": "...", "ProduceID": "..." }
-    }
-    ```
-  </Tab>
-  <Tab title="Blocking JSON">
-    `stream: false` 的阻塞响应在 JSON 顶层携带同一份标识：
-
-    ```json
-    {
-      "sessionId": "...",
-      "text": "...",
-      "usage": {},
-      "numTurns": 3,
-      "durationMs": 1234,
-      "aigc": { "Label": "1", "ContentProducer": "...", "ProduceID": "..." }
-    }
-    ```
-  </Tab>
-</Tabs>
+完整响应、SSE 字段和示例见 [Runs API](/zh/runtime/endpoints/runs#生成内容标识)。SSE 使用 `session_id` / `result`，JSON 使用 `sessionId` / `text`，不要混用两种结构。
 
 ## 显式标识
 

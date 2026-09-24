@@ -7,7 +7,23 @@ description: "List Runtime Agents and inspect their available capabilities."
 
 ## List Agents
 
-`GET /v1/agents` returns the Agents registered in this Runtime. Construct run paths using the returned stable IDs, not display names.
+`GET /v1/agents` returns an array of Agents with `ready` status (not an `{agents: []}` wrapper). Construct Run paths using returned IDs, not display names.
+
+```json
+[{"id":"assistant","name":"Assistant","model":"configured-model","status":"ready","toolCount":2}]
+```
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `id` | string | Agent ID used in request paths |
+| `name` | string | Display name, falling back to ID |
+| `model` | string | Configured model after environment overrides; may be an empty string if unset |
+| `status` | string | Only `ready` Agents are listed; unavailable Agents are filtered out |
+| `toolCount` | number | Length of configured `allowedTools`, or 0 when unset; not a live tool inventory, so 0 does not mean no tools |
+
+An empty list is `[]`. The list excludes API Keys, system prompts, and full capability definitions. Run creation for an unknown Agent returns 404 `{"error":"Agent not found"}`; an unavailable Agent returns 503 `{"error":"Agent unavailable"}`.
+
+Baseline: [Runtime 2.8.2 registry](https://github.com/zerone-agents/agent-runtime/blob/51cf183c56b0e0b493c70ab37f783f667a331ce0/src/registry.ts).
 
 ## Get Agent details
 
@@ -65,13 +81,13 @@ Response with Skill scan results:
       "name": "code-review",
       "description": "Review code changes",
       "source": "user",
-      "location": "/home/user/.openagent/skills/code-review/SKILL.md"
+      "location": "/home/user/.agents/skills/code-review/SKILL.md"
     },
     {
       "name": "reflection",
       "description": "Reflect on outputs",
       "source": "project",
-      "location": "/workdir/.openagent/skills/reflection/SKILL.md"
+      "location": "/workdir/.agents/skills/reflection/SKILL.md"
     }
   ]
 }
@@ -107,7 +123,7 @@ Response with MCP servers (redacted):
 }
 ```
 
-Response with Subagents—Subagents return only `{ description }`, not internal fields like `prompt`, `tools`, or `model`:
+Response with Subagents—Subagents return only `{ agent_id, description }`, not internal fields like `prompt`, `tools`, or `model`:
 
 ```json
 {
@@ -117,10 +133,10 @@ Response with Subagents—Subagents return only `{ description }`, not internal 
   "status": "ready",
   "maxTurns": 10,
   "hasSystemPrompt": true,
-  "subagents": {
-    "coder": { "description": "Write and edit code" },
-    "researcher": { "description": "Research topics on the web" }
-  }
+  "subagents": [
+    { "agent_id": "coder", "description": "Write and edit code" },
+    { "agent_id": "researcher", "description": "Research topics on the web" }
+  ]
 }
 ```
 
@@ -164,22 +180,25 @@ Optional fields (appear only when configured):
 
 | Field | Type | Description |
 | --- | --- | --- |
+| `maxSessionQueries` | number | Configured query limit for session context |
+| `fileTools` | string[] | File-loaded custom tool names (returned when nonempty) |
+| `unavailableReason` | string | Sanitized reason, optionally returned when unavailable |
 | `permissionMode` | string | Tool permission mode: `default` / `acceptEdits` / `bypassPermissions` / `plan` / `dontAsk` / `auto` |
 | `allowedTools` | string[] | Tool allowlist |
 | `disallowedTools` | string[] | Tool denylist |
-| `availableSkills` | SkillSummary[] | **Runtime layer**: the list of actually available Skills from scanning the filesystem at startup; appears only when at least 1 is found |
-| `settingSources` | (`"user"` \| `"project"` \| `"local"`)[] | **Configuration layer**: Skill scan sources: `user` → `~/.openagent/skills/`, `project` → `<cwd>/.openagent/skills/`, `local` → reserved (no-op) |
+| `availableSkills` | SkillSummary[] | **Runtime layer**: actual startup scan results; returned only when at least one Skill was found |
+| `settingSources` | (`"user"` \| `"project"` \| `"local"`)[] | **Configuration layer**: Skill scan sources: `user` → `~/.agents/skills/`, `project` → `<cwd>/.agents/skills/`, `local` → reserved (no-op) |
 | `extraUserSkillDirs` | string[] | Additional user-level Skill directories |
 | `mcpServers` | Record&lt;string, McpServerSummary&gt; | MCP servers, redacted |
-| `subagents` | Record&lt;string, \{ description: string \}&gt; | Subagents, containing only `description` |
+| `subagents` | `{agent_id: string, description: string}[]` | Referenced Agent summaries |
 | `datasets` | Record&lt;string, string&gt; | Mapping of dataset IDs to descriptions (injected into the system prompt at runtime) |
 
 ## Skill scanning and SkillSummary
 
 Skills are **entirely filesystem-based**, with no allowlist configuration. At startup, Runtime scans directories in this order:
 
-1. `settingSources: ["user"]` → `~/.openagent/skills/` + `extraUserSkillDirs`
-2. `settingSources: ["project"]` → `<cwd>/.openagent/skills/`
+1. `settingSources: ["user"]` → `~/.agents/skills/` + `extraUserSkillDirs`
+2. `settingSources: ["project"]` → `<cwd>/.agents/skills/`
 
 Every scanned SKILL.md is exposed to the Agent without filtering. For same-named Skills, the one scanned later overrides the earlier one (project overrides user). Scan results are cached in the `availableSkills` field and **refresh only when Runtime restarts**—filesystem changes do not automatically appear in the detail endpoint.
 
@@ -189,7 +208,7 @@ Fields of each `availableSkills` array element (`SkillSummary`):
 | --- | --- | --- |
 | `name` | string | Skill name (from the `name` field in SKILL.md frontmatter; falls back to the containing directory name) |
 | `description` | string | Skill description (from the required `description` field in SKILL.md frontmatter) |
-| `source` | `"user"` \| `"project"` | Source layer: `user` = `~/.openagent/skills/` or `extraUserSkillDirs`; `project` = `<cwd>/.openagent/skills/` |
+| `source` | `"user"` \| `"project"` | Source layer: `user` = `~/.agents/skills/` or `extraUserSkillDirs`; `project` = `<cwd>/.agents/skills/` |
 | `location` | string | Absolute path of the SKILL.md file |
 
 ## McpServerSummary and the redaction policy
@@ -199,6 +218,9 @@ Fields shared by all MCP servers:
 | Field | Type | Description |
 | --- | --- | --- |
 | `transport` | `"stdio"` \| `"sse"` \| `"http"` | Transport method |
+| `connectionStatus` | string, optional | `connected` or `error` |
+| `shared` | boolean, optional | Whether other Agents share the connection |
+| `error` | string, optional | Sanitized connection failure reason |
 
 stdio-specific (optional):
 
@@ -219,7 +241,7 @@ sse / http-specific (optional):
 
 ## Subagent return scope
 
-Each Subagent returns only `{ "description": string }`—the information a parent Agent needs to choose a Subagent. Not returned: `prompt`, `tools`, `disallowedTools`, `model`, `mcpServers`, `skills`, `maxTurns`. There is currently no separate endpoint for full Subagent configuration.
+Each Subagent returns only `{ "agent_id": string, "description": string }`—the information a parent Agent needs to choose a Subagent. Not returned: `prompt`, `tools`, `disallowedTools`, `model`, `mcpServers`, `skills`, `maxTurns`. There is currently no separate endpoint for full Subagent configuration.
 
 ## Compatibility
 

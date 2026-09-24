@@ -1,115 +1,212 @@
 ---
 title: "Runs API"
-description: "Runtime Agent 执行与取消接口参考。"
+description: "请求字段、JSON 响应、SSE 事件和可运行客户端。"
 ---
 
-# Runs API
+import RuntimeEvents from "/snippets/runtime-http-events.mdx";
+import RuntimeClients from "/snippets/runtime-http-clients.mdx";
 
-`POST /v1/agents/:agentId/runs` 通过 **`Accept` 头的内容协商**（Streamable HTTP）在同一个端点上支持流式与阻塞响应。请求体至少提供 `message`；响应通过 `X-Run-ID` 头返回传输标识。
+## 创建 Run
 
-## 流式（SSE）
+`POST /v1/agents/:agentId/runs`。发送 `Content-Type: application/json`；鉴权和完整 Base URL 见 [API Reference](/zh/runtime/api-reference)。下列字段除 `message` 外均可省略。
 
-发送 `Accept: text/event-stream` 获取 token 级流式输出，`partial_message` 事件携带文本增量、思考片段和工具调用进度：
+| 字段 | 类型 | 必填 / 默认 | 说明 |
+| --- | --- | --- | --- |
+| `message` | string | 必填；无默认值 | 必填，非空任务文本；路由只检查 truthy，不应依赖它替你验证类型 |
+| `sessionId` | string | 可选；新会话 | 复用已有会话；省略时由 SDK 创建新会话 |
+| `maxSessionQueries` | number | 可选；Agent 配置（未配置则不限） | 本次请求覆盖会话上下文的用户查询数量上限；一次查询包含用户输入及完整工具循环。省略时沿用 Agent 配置；不是单次 Run 的 `maxTurns`，不会删除保存的历史 |
+| `runId` | string | 可选；自动 UUID | 调用方可提供 UUID 格式 ID，否则生成。活动 Run 或尚未清理的终态记录重名均返回 409；不是幂等重试键 |
+| `stream` | boolean / `"raw"` / `"block"` | 可选；true | 默认 raw SSE；优先服从下表的 Accept 协商 |
+| `attachments` | array | 可选；无附件 | 可选上传描述符，每项包含 `id/name/mime/path: string`、`size: 非负整数`；必须指向实际上传文件，不能用任意服务器路径 |
 
-```bash
-curl -N -X POST http://localhost:3000/v1/agents/assistant/runs \
-  -H "Content-Type: application/json" \
-  -H "Accept: text/event-stream" \
-  -d '{"message":"Hello"}'
-```
+旧字段 `maxSessionTurns` 已移除：即使同时传入新字段，也会返回 400。请只用 `maxSessionQueries`。`runId` 使用标准 8-4-4-4-12 十六进制格式，每次新任务生成新 UUID。
 
-事件流示例：
+`maxSessionQueries` 建议传入大于等于 2 的整数；SDK 的阈值检查仅在值大于等于 2 时启用，超限时触发上下文压缩，不是精确的 Token 上限。
 
-```text
-event: system
-data: {"type":"system","subtype":"init",...}
+附件为空、null 或省略时走纯文本路径。非空附件会在执行前校验文件、大小和路径；携带 `X-Expected-Container-Id` 时还检查容器代次。附件校验错误包含 `error`、`code`，可能有 `path`。文件操作参见 [Files API](/zh/runtime/endpoints/files)。
 
-event: partial_message
-data: {"type":"partial_message","partial":{"type":"thinking","text":"Let me..."}}
+## 响应模式
 
-event: partial_message
-data: {"type":"partial_message","partial":{"type":"text","text":"Hello!"}}
+| Accept | stream | 响应 |
+| --- | --- | --- |
+| `application/json` (不含 SSE) | 任意 | JSON |
+| `text/event-stream` (包括同时含 JSON) | `"block"` | SSE 完整消息模式 |
+| `text/event-stream` | 其他或省略 | SSE 增量模式 |
+| 未匹配以上类型 | `false` | JSON |
+| 未匹配以上类型 | `"block"` | SSE 完整消息模式 |
+| 未匹配以上类型 | 其他或省略 | SSE 增量模式 |
 
-event: partial_message
-data: {"type":"partial_message","partial":{"type":"tool_use","tool_name":"Read",...}}
+协商使用字符串包含判断，不按 Accept 的 q 权重排序。SSE 优先于同时声明的 JSON；`stream: false` 不能覆盖 SSE Accept。Block 模式不请求顶层 `partial_message`，仍保留其他生命周期事件，不是只返回最终结果。
 
-event: assistant
-data: {"type":"assistant","message":{"role":"assistant","content":[...]}}
+## JSON 响应
 
-event: tool_result
-data: {"type":"tool_result","result":{...}}
-
-event: result
-data: {"type":"result","subtype":"success",...}
-
-event: done
-data: {}
-```
-
-SSE 客户端必须处理 `system`、消息事件、`cancelled`、错误与 `done`，并在 `done` 后关闭消费循环。
-
-## SSE Block 模式
-
-在请求体中设置 `stream: "block"`，SSE 只发送完整消息，不包含 `partial_message` 事件。适合需要流式推送但不需要 token 级粒度的场景：
-
-```bash
-curl -N -X POST http://localhost:3000/v1/agents/assistant/runs \
-  -H "Content-Type: application/json" \
-  -H "Accept: text/event-stream" \
-  -d '{"message":"Hello","stream":"block"}'
-```
-
-## 阻塞（JSON）
-
-发送 `Accept: application/json`，以单个 JSON 响应返回完整结果：
-
-```bash
-curl -X POST http://localhost:3000/v1/agents/assistant/runs \
-  -H "Content-Type: application/json" \
-  -H "Accept: application/json" \
-  -d '{"message":"Hello"}'
-```
-
-### 错误响应（阻塞模式）
-
-上游 LLM 失败（限流、认证失败、连接错误等）时，响应返回非 200 状态码并携带 `state: "failed"`，而不是看似成功的空结果：
-
-| 状态码 | 含义 |
-| --- | --- |
-| `429` | 上游限流（`errorType: "rate_limit"`） |
-| `502` | 其他所有上游失败（如 `errorType: "auth"`、`"error_during_execution"`） |
+成功返回 HTTP 200（示意值）：
 
 ```json
 {
-  "runId": "...",
-  "sessionId": "...",
+  "runId": "c1b8aa1e-d2c3-4abc-8abc-123456789abc",
+  "sessionId": "session-example",
+  "text": "Hello!",
+  "usage": {
+    "input_tokens": 20,
+    "output_tokens": 5
+  },
+  "numTurns": 1,
+  "durationMs": 520
+}
+```
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `runId`, `sessionId` | string | 执行标识、会话标识 |
+| `text` | string | 最终文本；失败时也可能包含部分文本 |
+| `numTurns` | number | SDK 本次执行轮数 |
+| `durationMs` | number | 执行耗时，毫秒 |
+| `usage` | object | TokenUsage：`input_tokens`、`output_tokens` 为 number |
+
+TokenUsage 还可包含 `cache_creation_input_tokens`、`cache_read_input_tokens`、`total_input_tokens`（均为可选 number）。成功响应没有 `state: "completed"` 字段。
+
+SDK 返回失败时：`state: "failed"`、`error: string`，可选 `errorType: string`、`errors: string[]`，并保留上述结果字段。上游限流为 HTTP 429，其他 SDK 失败为 502；不要把空 text 当成功。
+
+```json
+{
+  "runId": "c1b8aa1e-d2c3-4abc-8abc-123456789abc",
+  "sessionId": "session-example",
   "state": "failed",
-  "error": "HTTP 429: too many requests",
+  "error": "Rate limit exceeded",
   "errorType": "rate_limit",
-  "errors": ["HTTP 429: too many requests"],
+  "errors": [
+    "Rate limit exceeded"
+  ],
   "text": "",
-  "usage": {},
+  "usage": {
+    "input_tokens": 0,
+    "output_tokens": 0
+  },
   "numTurns": 0,
   "durationMs": 5
 }
 ```
 
-`text` 可能包含失败前已生成的部分输出。客户端应检查 HTTP 状态码（或 `state` / `error` 字段）区分成功与失败。通过 `POST /v1/runs/:runId/cancel` 取消的 run 仍返回 `200` 且 `state: "cancelled"`——取消优先于错误上报。
+取消优先于失败，返回 HTTP 200、`state: "cancelled"`、`reason`（`client_request` / `disconnect` / `shutdown`）。若 SDK 已返回结果，还带 `text/usage/numTurns/durationMs`；若 SDK 因中断抛出异常，则四项都省略：
 
-## 向后兼容
+```json
+{
+  "runId": "c1b8aa1e-d2c3-4abc-8abc-123456789abc",
+  "sessionId": "session-example",
+  "state": "cancelled",
+  "reason": "client_request"
+}
+```
 
-未提供 `Accept` 头时，仍支持旧的 `stream` 请求体字段：
+## HTTP 错误
 
-| `stream` 取值 | 行为 |
+| HTTP | 说明 |
 | --- | --- |
-| `true` 或 `"raw"`（默认） | SSE，包含 `partial_message` 事件 |
-| `"block"` | SSE，不包含 `partial_message` 事件 |
-| `false` | JSON 阻塞响应 |
+| 400 | 缺少 message、使用旧字段、非法 UUID 或附件；缺少 message 为 `{"error":"Invalid request: message is required"}` |
+| 401 | API Key 缺失或无效；见 API Reference |
+| 404 | `{"error":"Agent not found"}` |
+| 409 | `{"error":"Run ID conflict","runId":"c1b8aa1e-d2c3-4abc-8abc-123456789abc"}` |
+| 412 / 413 | 附件容器代次不匹配 / 附件大小或数量超限 |
+| 503 | Agent 不可用、关停或附件容器代次不可获取；用 error/code 区分 |
+| 429 / 502 | JSON 模式的 SDK 限流 / 其他失败 |
+| 500 | 未被转换的异常；不要假定响应一定是 JSON |
 
-新集成应优先使用 `Accept` 头方式（Streamable HTTP），它遵循标准 HTTP 内容协商。
+Run 成功注册后，JSON 和 SSE 响应都设置 `X-Run-ID`。校验失败、404、冲突等注册前错误没有这个头。预先生成 `runId` 可在阻塞请求尚未返回时发起取消。
 
-## 取消 Run
+## SSE 字段参考
 
-`POST /v1/runs/:runId/cancel`
+每帧是 `event: 名称` 加 `data: JSON`，以空行结束。SDK 事件的 event 等于顶层 `type`；Runtime 补充的 `error/cancelled/done` 没有 type。允许未知事件和新增字段。下列类型对应 SDK 3.3.1。
 
-取消请求是幂等的，但终态缓存过期后会返回 404。详细状态码见 [Run 生命周期](/zh/runtime/run-lifecycle)。
+SSE 建立后 HTTP 状态不会随上游失败改成 429/502；客户端必须检查流中的 result/error，不能只凭最初的 HTTP 200 判定成功。
+
+### system
+
+所有顶层 system 事件包含 `type: "system"`、`subtype` 和 Runtime 添加的 `runId`，并非只有 init 带 runId。
+
+| subtype | 字段 |
+| --- | --- |
+| `init` | `session_id: string`, `tools: string[]`, `model: string`, `cwd: string`, `mcp_servers: {name: string, status: string}[]`, `permission_mode: string`; 可选 `uuid: string`, `skills: string[]`, `system_prompt: string` |
+| `skills_updated` | `skills: string[]`; 可选 `added: string[]`, `removed: string[]` |
+| `compact_boundary` | 可选 `summary: string` |
+| `warning`, `status` | `message: string` |
+| `task_notification` | `task_id: string`, `status: string`; 可选 `message: string` |
+| `rate_limit` | `message: string`; 可选 `retry_after_ms: number` |
+| `retry` | `attempt: number` (从 1 开始), `error_type: string`, `delay_ms: number` |
+
+### 消息事件
+
+| event | 字段 |
+| --- | --- |
+| `user` | `type: "user"`, `uuid: string`, `timestamp: string`; 仅标识用户输入，不携带 message 内容 |
+| `assistant` | `type: "assistant"`, `uuid: string`, `timestamp: string`, `message: {role: "assistant", content: ContentBlock[]}`; 可选 `session_id: string`, `parent_tool_use_id: string或null`, `usage: TokenUsage` |
+| `partial_message` | `type: "partial_message"`, `partial: {type: "text"或"thinking"或"tool_use", text?: string, tool_name?: string, tool_use_id?: string}` |
+| `tool_result` | `type: "tool_result"`, `result: {tool_use_id: string, tool_name: string, output: string, is_error?: boolean, metadata?: unknown}` |
+| `tools_complete` | `type: "tools_complete"`, `tool_use_ids: string[]`, `tool_results_count: number`, `results: {tool_use_id: string, tool_name: string, is_error: boolean}[]` |
+| `compact` | `type: "compact"`, `phase: "start"或"progress"或"end"`; 可选 `text: string`, `summary: string` |
+
+Assistant 的 ContentBlock 为 `{type:"text",text:string}`、`{type:"thinking",thinking:string}` 或 `{type:"tool_use",id:string,name:string,input:unknown}`。不要把增量 text 和完整 assistant 文本重复拼接；可用完整消息替换对应增量展示。
+
+### subagent
+
+包含 `type: "subagent"`、`parent_tool_use_id: string` 和 `event`；可选 `session_id: string`、`task_index: number`、`task_description: string`。
+
+嵌套 event 可以是 assistant、tool_result、partial_message、system/init，或 `{type:"subtask_completed",status:"completed"|"failed"|"aborted",output:string|null,error:string|null,toolsUsed:string[],maxTurnsHit:boolean}`。`subtask_completed` 不是独立顶层 SSE event；嵌套事件不会递归添加 Runtime runId/AIGC 字段。
+
+### result
+
+必含 `type: "result"`、`subtype: string` 和 Runtime 添加的 `runId`。subtype 包括 `success`、`error_max_turns`、`error_during_execution`、`error_max_budget_usd`，并允许新增字符串。
+
+| 可选字段 | 类型 |
+| --- | --- |
+| `uuid`, `session_id`, `result` | string |
+| `is_error`, `truncated` | boolean |
+| `num_turns`, `duration_ms`, `duration_api_ms`, `total_cost_usd` | number |
+| `stop_reason` | string / null |
+| `usage` | TokenUsage |
+| `model_usage` | `Record<string, {input_tokens: number, output_tokens: number}>` |
+| `permission_denials` | `{tool: string, reason: string}[]` |
+| `structured_output` | unknown |
+| `errors` | string[] |
+| `error_type` | `connection` / `rate_limit` / `overloaded` / `server` / `auth` / `prompt_too_long` / `unknown` |
+| `cost` | number; 已弃用 |
+
+SSE 使用 SDK 的 snake_case（例如 `session_id`、`num_turns`），与 JSON 响应的 camelCase 不同。先读取 result 判断业务结果，再等 done；收到 result 不等于传输已经结束。
+
+### 传输终态
+
+| event | data | 说明 |
+| --- | --- | --- |
+| `error` | `{"error":"Stream failed"}` | 生成器抛出异常后的传输错误 |
+| `cancelled` | `{"runId":"c1b8aa1e-d2c3-4abc-8abc-123456789abc","reason":"client_request"}` | 取消；reason 还可能为 disconnect 或 shutdown |
+| `done` | `{}` | 停止消费流；不单独代表业务成功 |
+
+取消状态优先于错误。连接仍可写时，取消流以 cancelled、done 结束；失败可能由 result 的错误 subtype 或 error 事件表示。断连会请求取消底层执行，已经断开的客户端无法保证收到终态。此接口没有事件 ID、重连游标或回放；不要自动重发 POST，否则可能重复执行工具。
+
+## 事件示例
+
+以下每帧是独立的格式示例，不代表同一个 Run 必须依次产生所有事件。示例 ID、模型名、路径均为虚构。
+
+<RuntimeEvents />
+
+## 客户端示例
+
+先设置实际 `RUNTIME_URL`、`RUNTIME_API_KEY`、`AGENT_ID`。Node 示例使用 Node 24，Python 示例仅用标准库；无需 SDK。把 Node 块保存为 `.mjs`、Python 块保存为 `.py` 后执行。浏览器原生 EventSource 不能完成这里带 JSON 请求体和 API Key 的 POST，请使用 fetch。
+
+<RuntimeClients />
+
+## 生成内容标识
+
+启用 AIGC 后，JSON 响应及顶层 system/result 事件可带 `aigc`：必含 `Label: "1"|"2"|"3"`、`ContentProducer: string`、`ProduceID: string`；配置签名时带 `ReservedCode1: string`。这三个 Label 分别表示生成、可能生成、疑似生成。类型预留的 `ContentPropagator/PropagateID/ReservedCode2` 并非 Runtime 自动填充。
+
+启用显式提示时，JSON 和 result 还带 `aigcExplicitHint: true`；system 不带该字段。客户端应保留标识，并根据提示展示 AI 生成说明。配置和原始字段见 [AIGC 源码](https://github.com/zerone-agents/agent-runtime/blob/51cf183c56b0e0b493c70ab37f783f667a331ce0/src/aigc.ts)。
+
+标识的部署背景见 [合规](/zh/runtime/compliance)。
+
+## 并发限制
+
+Runtime 2.8.2 的 HTTP Run 路由没有内建并发配额或速率限制器；每次请求创建独立 Agent 实例。这不保证无限并发：模型服务、网关、工具和主机资源仍有限制。同一 Session 的写操作应由调用方串行化，避免并发历史写入竞争。没有内建持久化队列或自动恢复协议。
+
+取消端点及状态码见 [Run 生命周期](/zh/runtime/run-lifecycle)，续聊见 [Session](/zh/runtime/sessions)。
+
+基线：Runtime 2.8.2 的 [Run 路由](https://github.com/zerone-agents/agent-runtime/blob/51cf183c56b0e0b493c70ab37f783f667a331ce0/src/router/agent.ts)、[SSE 转发](https://github.com/zerone-agents/agent-runtime/blob/51cf183c56b0e0b493c70ab37f783f667a331ce0/src/sse.ts) 和发布锁文件解析的 SDK 3.3.1 类型。

@@ -3,7 +3,15 @@ title: "API Reference"
 description: "Agent Runtime HTTP 接口总览。"
 ---
 
-# API Reference
+## 接入地址
+
+本页及关联接口按 Runtime **2.8.2**（`runtime-v2.8.2`）与发布锁文件中的 SDK **3.3.1** 核实。独立安装可能解析到更高 SDK 版本，应以实际部署版本为准。
+
+使用部署弹窗提供的完整 Runtime URL，并在去掉末尾 `/` 后追加端点路径。例如 `https://agents.example.com/my-agent` 对应 `https://agents.example.com/my-agent/v1/agents`。不要丢掉网关路径前缀，也不要重复添加 `/v1`。Hub 的 Kong 路由会剥离该前缀后转发给 Runtime。路径前缀不一定等于 Runtime 的 Agent ID；先调用 Agent 列表获取 ID。
+
+直连示例的 Base URL 为 `http://localhost:3000`。以下介绍的鉴权和错误形态属于 Runtime；网关还可能有额外鉴权与错误响应。
+
+## 接口索引
 
 除健康检查外，Runtime 业务接口使用 `/v1` 前缀。
 
@@ -16,8 +24,96 @@ description: "Agent Runtime HTTP 接口总览。"
 | `POST` | `/v1/agents/:id/runs` | 执行 Agent |
 | `POST` | `/v1/runs/:runId/cancel` | 取消执行 |
 | `GET` | `/v1/sessions` | Session 列表 |
+| `GET` | `/v1/sessions/:id` | 会话详情和消息 |
+| `DELETE` | `/v1/sessions/:id` | 删除会话 |
 | `GET` | `/v1/files` | 文件列表 |
 
 配置 `ZERONE_AGENT_HTTP_API_KEY` 或 `auth.apiKey` 后，`/v1/*` 请求必须携带 `x-api-key`；环境变量优先。
+
+## 鉴权错误
+
+HTTP 401 的两种响应：
+
+```json
+{
+  "error": "Unauthorized",
+  "reason": "missing x-api-key header"
+}
+```
+
+```json
+{
+  "error": "Unauthorized",
+  "reason": "invalid api key"
+}
+```
+
+未知路由通过鉴权后通常返回 Hono 的纯文本 404（`404 Not Found`），不是 JSON。客户端应先检查状态码和 Content-Type，再决定是否解析 JSON。停机窗口内的写请求可能返回 503：`{"error":"Runtime is shutting down","code":"shutting_down"}`。
+
+## 指标
+
+`GET /v1/metrics` 返回 JSON：
+
+| 字段 | 类型 | 含义 |
+| --- | --- | --- |
+| `totalRequests` | number | 已计入指标的 Run 数，不是全部 HTTP 请求数 |
+| `totalTokens` | object | `input`、`output` 均为 number，累计输入和输出 Token |
+| `totalCost` | number | 当前 HTTP 路由未传入费用，值为 0 |
+| `agentMetrics` | object | Agent ID 到 `{requests, tokens: {input, output}, cost}` 的映射 |
+| `uptime` | number | 指标收集器创建以来的毫秒数 |
+
+```json
+{
+  "totalRequests": 1,
+  "totalTokens": {
+    "input": 20,
+    "output": 5
+  },
+  "totalCost": 0,
+  "agentMetrics": {
+    "assistant": {
+      "requests": 1,
+      "tokens": {
+        "input": 20,
+        "output": 5
+      },
+      "cost": 0
+    }
+  },
+  "uptime": 15000
+}
+```
+
+指标只保存在内存，重启清零。JSON 成功 Run 计入；JSON 取消或失败不计入。SSE 在终态回调收到最终 `result.usage` 时计入，因此带 usage 的失败或取消流也可能计入。不要把这些计数直接当作成功次数或账单。
+
+## 健康检查
+
+`GET /health` 不要求 Runtime API Key：
+
+```json
+{
+  "status": "ok",
+  "version": "2.8.2",
+  "agents": 1,
+  "uptime": 1788842614000,
+  "capabilities": {
+    "attachmentExpectedGeneration": true
+  }
+}
+```
+
+| 字段 | 类型 | 含义 |
+| --- | --- | --- |
+| `status` | string | 实现可返回 `ok` / `degraded`；当前检查的是已过滤为 ready 的列表，不能用 `ok` 判断所有配置都加载成功 |
+| `version` | string | Runtime 包版本 |
+| `agents` | number | ready Agent 数量；0 也可能返回 `ok` |
+| `uptime` | number | **当前 Unix 时间戳，毫秒**，不是运行时长；与 metrics 的同名字段不同 |
+| `capabilities.attachmentExpectedGeneration` | boolean | 支持附件的容器代次校验，当前为 true |
+
+## 相关接口
+
+[Session](/zh/runtime/sessions) 说明会话范围及响应结构。此页聚焦 HTTP 客户端集成，非所有可选子系统的完整路由清单。
+
+[源码基线](https://github.com/zerone-agents/agent-runtime/tree/51cf183c56b0e0b493c70ab37f783f667a331ce0)：`src/router/health.ts`、`src/auth.ts`、`src/metrics.ts`、`src/router/agent.ts`。
 
 详细请求与响应见 [Runs API](/zh/runtime/endpoints/runs)、[Agent API](/zh/runtime/endpoints/agents) 和 [Files API](/zh/runtime/endpoints/files)。
