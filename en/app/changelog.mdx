@@ -1,9 +1,25 @@
 ---
 title: "Changelog"
-description: "Feature updates and fixes from V1.0.1 to V2.1.3."
+description: "Feature updates and fixes from V1.0.1 to V2.1.5."
 ---
 
 These release notes cover feature updates and fixes and preserve the original manual's historical record. Descriptions of older versions do not define current behavior. Follow the relevant guides for current configuration and usage.
+
+## V2.1.5
+
+Released 2026-10-20. Source: [official release notes](https://github.com/zerone-agents/zerone-app/releases/tag/v2.1.5).
+
+1. Custom model saving: clearing all custom models for a provider and clicking Update now saves the empty list instead of retaining the previous models.
+
+## V2.1.4
+
+Released 2026-09-30. Source: [official release notes](https://github.com/zerone-agents/zerone-app/releases/tag/v2.1.4).
+
+1. Sidebar state restoration: preserve project expansion, show-more state, and collapsed sections. Restore the last active session on startup and expand its project and section; fall back to a new chat if that session was deleted, archived, or hidden.
+
+2. Automatic compaction feedback: display automatic compaction errors and stop marking empty summaries as successful compaction. This fixes UI feedback, not every underlying cause of compaction failure.
+
+3. MultiTask display: render the multi-task tool independently of work process blocks, preserving task prompts, aggregation options, and other input information. Empty or malformed input is no longer hidden.
 
 ## V2.1.3
 
