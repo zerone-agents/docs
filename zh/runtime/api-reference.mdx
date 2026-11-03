@@ -7,6 +7,8 @@ description: "Agent Runtime HTTP 接口总览。"
 
 本页及关联接口按 Runtime **2.8.2**（`runtime-v2.8.2`）与发布锁文件中的 SDK **3.3.1** 核实。独立安装可能解析到更高 SDK 版本，应以实际部署版本为准。
 
+从 2.10.0 起，创建 Run 时可通过 `appendSystemPrompt` 追加本次执行的系统提示词。该字段已按 2.11.0 核实，详见 [Runs API](/zh/runtime/endpoints/runs)。
+
 使用部署弹窗提供的完整 Runtime URL，并在去掉末尾 `/` 后追加端点路径。例如 `https://agents.example.com/my-agent` 对应 `https://agents.example.com/my-agent/v1/agents`。不要丢掉网关路径前缀，也不要重复添加 `/v1`。Hub 的 Kong 路由会剥离该前缀后转发给 Runtime。路径前缀不一定等于 Runtime 的 Agent ID；先调用 Agent 列表获取 ID。
 
 直连示例的 Base URL 为 `http://localhost:3000`。以下介绍的鉴权和错误形态属于 Runtime；网关还可能有额外鉴权与错误响应。

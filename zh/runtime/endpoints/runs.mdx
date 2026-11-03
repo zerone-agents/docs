@@ -13,6 +13,7 @@ import RuntimeClients from "/snippets/runtime-http-clients.mdx";
 | 字段 | 类型 | 必填 / 默认 | 说明 |
 | --- | --- | --- | --- |
 | `message` | string | 必填；无默认值 | 必填，非空任务文本；路由只检查 truthy，不应依赖它替你验证类型 |
+| `appendSystemPrompt` | string | 可选；无追加内容 | 创建 Run 时为根 Agent 追加系统上下文，见下文。 |
 | `sessionId` | string | 可选；新会话 | 复用已有会话；省略时由 SDK 创建新会话 |
 | `maxSessionQueries` | number | 可选；Agent 配置（未配置则不限） | 本次请求覆盖会话上下文的用户查询数量上限；一次查询包含用户输入及完整工具循环。省略时沿用 Agent 配置；不是单次 Run 的 `maxTurns`，不会删除保存的历史 |
 | `runId` | string | 可选；自动 UUID | 调用方可提供 UUID 格式 ID，否则生成。活动 Run 或尚未清理的终态记录重名均返回 409；不是幂等重试键 |
@@ -24,6 +25,27 @@ import RuntimeClients from "/snippets/runtime-http-clients.mdx";
 `maxSessionQueries` 建议传入大于等于 2 的整数；SDK 的阈值检查仅在值大于等于 2 时启用，超限时触发上下文压缩，不是精确的 Token 上限。
 
 附件为空、null 或省略时走纯文本路径。非空附件会在执行前校验文件、大小和路径；携带 `X-Expected-Container-Id` 时还检查容器代次。附件校验错误包含 `error`、`code`，可能有 `path`。文件操作参见 [Files API](/zh/runtime/endpoints/files)。
+
+## 在会话中追加系统提示词
+
+从 Runtime 2.10.0 起，每次创建 Run 时都可以传入 `appendSystemPrompt`。已有会话需要补充上下文时，将上一轮返回的 `sessionId` 和新提示词一起发送。已经开始执行的 Run 无法通过此接口修改。接入前可用 `GET /health` 检查版本，旧版本会忽略该字段。
+
+例如，继续已有会话时，可以发送以下 JSON 请求体。将示例 ID 替换为上一轮响应中的值。
+
+```json
+{
+  "sessionId": "session-example",
+  "message": "总结本周进展。",
+  "appendSystemPrompt": "读者是项目负责人，优先说明交付风险。",
+  "stream": false
+}
+```
+
+Runtime 将追加内容放在基础提示词和 SDK 环境信息之后。若 Agent 也配置了 `appendSystemPrompt`，先放配置值，再以空行连接请求值。两者同时生效，Runtime 不处理指令冲突。
+
+请求值仅用于本次 Run 的根 Agent，不保存为 Session 设置。下一轮仍需要时须重发。`Task` 或 `MultiTask` 创建的子 Agent 只使用各自配置的追加内容。任何有权创建 Run 的调用方都可以设置这个字段，面向用户的应用应由可信服务构造系统上下文。
+
+省略、传 `null` 或空字符串表示本次不追加。其他非字符串值返回 HTTP 400，响应为 `{"error":"Invalid request: appendSystemPrompt must be a string"}`。
 
 ## 响应模式
 

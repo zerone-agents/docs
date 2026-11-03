@@ -13,6 +13,7 @@ import RuntimeClients from "/snippets/runtime-http-clients.mdx";
 | Field | Type | Required / default | Meaning |
 | --- | --- | --- | --- |
 | `message` | string | Required; no default | Required nonempty task text; the route only checks truthiness, so validate the type yourself |
+| `appendSystemPrompt` | string | Optional | Append system context for the root Agent when creating this Run. |
 | `sessionId` | string | Optional; new session | Resume an existing session; the SDK creates a new one when omitted |
 | `maxSessionQueries` | number | Optional; Agent setting (unlimited if unset) | Per-request override for the number of user queries in model context. A query includes the input and complete tool loop. Omission preserves Agent configuration; this is not per-Run maxTurns and does not delete saved history |
 | `runId` | string | Optional; generated UUID | Caller-supplied UUID-format ID, otherwise generated. Collision with an active or retained terminal record returns 409; not an idempotency key |
@@ -24,6 +25,27 @@ The old `maxSessionTurns` field returns 400 even if the new field is also presen
 Use an integer of at least 2 for `maxSessionQueries`. The SDK enables its threshold check only for values of at least 2 and compacts context when exceeded; this is not an exact token limit.
 
 Empty, null, or omitted attachments use the text-only path. Nonempty attachments are validated for existence, size, and path before execution; `X-Expected-Container-Id`, when provided, also checks container generation. Attachment errors contain `error`, `code`, and optionally `path`. See [Files API](/en/runtime/endpoints/files) for file operations.
+
+## Append system context during a session
+
+Starting with Runtime 2.10.0, you can supply `appendSystemPrompt` when creating a Run. To add context during an existing conversation, send the previous response’s `sessionId` with the new instructions. An already executing Run cannot be updated through this endpoint. Check the deployed version with `GET /health`. Older versions silently ignore the field.
+
+For example, send this JSON body to continue a session. Replace the example ID with the value from the previous response.
+
+```json
+{
+  "sessionId": "session-example",
+  "message": "Summarize this week’s progress.",
+  "appendSystemPrompt": "The reader is the project lead. Cover delivery risks first.",
+  "stream": false
+}
+```
+
+Runtime appends the instructions after the base prompt and SDK environment information. If the Agent also configures `appendSystemPrompt`, Runtime places the configured text first and separates it from the request text with a blank line. Both apply, with no conflict resolution.
+
+The request value applies only to the root Agent for this Run. To keep using it in a later Run, resend it even when reusing the session. Subagents spawned by `Task` or `MultiTask` use only their own configured append. Any caller authorized to create a Run can set this field. In user-facing applications, construct this context in a trusted service.
+
+Omitting the field or passing `null` or an empty string skips the request-level append. Other non-string values return HTTP 400 with `{"error":"Invalid request: appendSystemPrompt must be a string"}`.
 
 ## Response modes
 
