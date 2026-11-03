@@ -41,6 +41,7 @@ agents:
 | `name` | 否 | — | 展示名称 |
 | `model` | 否 | `claude-sonnet-4-6` | LLM 模型名 |
 | `systemPrompt` | 否 | — | 内联 system prompt |
+| `appendSystemPrompt` | 否 | — | 2.10.0 起支持。为当前 Agent 固定追加系统提示词，必须为非空字符串。根 Agent 和挂载的子 Agent 各自配置；定时任务沿用配置值。按次追加见 [Runs API](/zh/runtime/endpoints/runs)。 |
 | `systemPromptFile` | 否 | — | `.md` 文件路径（相对配置目录） |
 | `maxTurns` | 否 | `10` | 单次 Agent loop 最大轮数 |
 | `maxSessionTurns` | 否 | 不限 | 发送给 LLM 的最大对话轮数（上下文窗口） |

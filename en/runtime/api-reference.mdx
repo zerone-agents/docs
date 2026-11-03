@@ -7,6 +7,8 @@ description: "Overview of Agent Runtime HTTP endpoints."
 
 This reference and its linked endpoints were verified against Runtime **2.8.2** (`runtime-v2.8.2`) and SDK **3.3.1** from the release lockfile. A separate installation may resolve a newer SDK; check your deployed versions.
 
+Since 2.10.0, Run creation accepts `appendSystemPrompt` for per-Run system instructions. This field was verified against 2.11.0. See [Runs API](/en/runtime/endpoints/runs).
+
 Use the complete Runtime URL from the deployment dialog, remove its trailing slash, and append the endpoint. For example, `https://agents.example.com/my-agent` becomes `https://agents.example.com/my-agent/v1/agents`. Keep the gateway prefix and do not duplicate `/v1`. Hub's Kong route strips the prefix before forwarding to Runtime. The prefix need not match the Runtime Agent ID; retrieve IDs from the Agent list first.
 
 For a direct connection, the example Base URL is `http://localhost:3000`. Authentication and errors below describe Runtime; gateways may impose additional authentication or return their own errors.

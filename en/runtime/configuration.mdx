@@ -41,6 +41,7 @@ agents:
 | `name` | No | — | Display name |
 | `model` | No | `claude-sonnet-4-6` | LLM model name |
 | `systemPrompt` | No | — | Inline system prompt |
+| `appendSystemPrompt` | No | — | Since 2.10.0. A nonempty string appended to this Agent’s system prompt. Configure root and mounted Agents individually. Scheduled runs use the configured value. For per-request instructions, see [Runs API](/en/runtime/endpoints/runs). |
 | `systemPromptFile` | No | — | Path to a `.md` file (relative to the configuration directory) |
 | `maxTurns` | No | `10` | Maximum turns per Agent loop |
 | `maxSessionTurns` | No | Unlimited | Maximum conversation turns sent to the LLM (context window) |
