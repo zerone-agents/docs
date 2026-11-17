@@ -1,9 +1,18 @@
 ---
 title: "Changelog"
-description: "Feature updates and fixes from V1.0.1 to V2.1.5."
+description: "Feature updates and fixes from V1.0.1 to V2.1.6."
 ---
 
 These release notes cover feature updates and fixes and preserve the original manual's historical record. Descriptions of older versions do not define current behavior. Follow the relevant guides for current configuration and usage.
+
+## V2.1.6
+
+Released 2026-11-17. Source: [official release notes](https://github.com/zerone-agents/zerone-app/releases/tag/v2.1.6).
+
+1. Token usage correction: prevent cached input tokens from being counted twice and keep intermediate and final usage totals consistent.
+2. Sidebar overlay correction: display the overlay above the chat composer.
+3. Relaxed permission mode: simple filesystem commands can access the user's `~/.zerone`, `~/.agents`, and `/tmp` directories with fewer approval prompts. Paths are validated; other external paths and complex commands that cannot be checked statically still require approval.
+4. Subagent tool restrictions: disable `AskUserQuestion` and `TodoWrite` for subagents to prevent delegated work from prompting the user or modifying the conversation's task list. The main Agent retains both tools.
 
 ## V2.1.5
 
