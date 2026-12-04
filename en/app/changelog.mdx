@@ -1,9 +1,56 @@
 ---
 title: "Changelog"
-description: "Feature updates and fixes from V1.0.1 to V2.1.6."
+description: "Feature updates and fixes from V1.0.1 to V2.3.3."
 ---
 
 These release notes cover feature updates and fixes and preserve the original manual's historical record. Descriptions of older versions do not define current behavior. Follow the relevant guides for current configuration and usage.
+
+## V2.3.3
+
+Record added on 2026-12-04. Source: [official release notes](https://github.com/zerone-agents/zerone-app/releases/tag/v2.3.3). This is the GitHub backfill date; the record has no attached installers.
+
+1. Keep the composer layout stable during session switches and preserve file-tree expansion, filters, and scroll position within the same project.
+2. Fix duplicate image messages and restore compaction notices in chronological order across pagination and cache handoffs.
+3. Fix exposed internal guidance and duplicated Steer inputs, including skill-tagged inputs, while preserving repeated user sends.
+4. Upgrade the SDK to 4.2.5 to improve message-signature round trips when resuming SQLite-backed sessions.
+
+## V2.3.2
+
+Record added on 2026-12-04. Source: [official release notes](https://github.com/zerone-agents/zerone-app/releases/tag/v2.3.2). This is the GitHub backfill date; the record has no attached installers.
+
+1. Order sessions by recent task activity while preserving pinned and project ordering. Reordering animations respect reduced-motion settings.
+2. Keep newly sent messages visible when switching sessions during generation and prevent late results from incorrectly confirming later identical input.
+
+## V2.3.1
+
+Record added on 2026-12-04. Source: [official release notes](https://github.com/zerone-agents/zerone-app/releases/tag/v2.3.1). This is the GitHub backfill date; the record has no attached installers.
+
+1. Restore rollback for historical user messages and copy, rating, and fork actions for completed replies.
+2. Correct work-duration records. Older messages without reliable timing display “Work completed” and retain expandable process details.
+3. Move the legacy archive entry beside the directory name in the title bar, hide empty archives, and fix ratings reappearing after removal.
+
+## V2.3.0
+
+Record added on 2026-12-04. Source: [official release notes](https://github.com/zerone-agents/zerone-app/releases/tag/v2.3.0). This is the GitHub backfill date; the record has no attached installers.
+
+1. Configure the background-memory model in Personalization and edit Dreaming and session auto-memory prompts separately. Improve deduplication, failure recovery, and resizable editors.
+2. Upgrade to SDK 4.2.3 and manage session content and todos through SQLite SessionStore. Back up existing data and import legacy sessions from a fixed snapshot with retry support.
+3. Support compaction, precise message rollback, and forking at a chosen point. Rollback affects the conversation; workspace files require separate restoration.
+4. With user authorization, select sessions for one-way App → Hub synchronization, pause synchronization, and recover failed tasks.
+
+## V2.2.0
+
+Record added on 2026-12-04. Source: [official release notes](https://github.com/zerone-agents/zerone-app/releases/tag/v2.2.0). This is the GitHub backfill date; the record has no attached installers.
+
+1. Enable unified secure file preview by default on Windows, including reading, saving, and version-conflict handling.
+2. Validate access through junctions and symbolic links. Open reparse-point files such as OneDrive placeholders with the default application.
+
+## V2.1.7
+
+Record added on 2026-12-04. Source: [official release notes](https://github.com/zerone-agents/zerone-app/releases/tag/v2.1.7). This is the GitHub backfill date; the record has no attached installers.
+
+1. Unify file preview on macOS with workspace access boundaries, editing, external-change conflict prompts, and local resource loading.
+2. Add read-only content search, large-file notices, default-application and reveal-in-folder actions, and reduce file-tree refresh flicker.
 
 ## V2.1.6
 
