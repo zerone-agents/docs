@@ -14,7 +14,7 @@
     "node": ">=24.21.0 <25"
   },
   "devDependencies": {
-    "mint": "4.3.3",
+    "mint": "4.3.137",
     "typescript": "6.0.3"
   }
 }
