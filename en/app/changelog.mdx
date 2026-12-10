@@ -1,9 +1,29 @@
 ---
 title: "Changelog"
-description: "Feature updates and fixes from V1.0.1 to V2.3.3."
+description: "Feature updates and fixes from V1.0.1 to V2.3.5."
 ---
 
 These release notes cover feature updates and fixes and preserve the original manual's historical record. Descriptions of older versions do not define current behavior. Follow the relevant guides for current configuration and usage.
+
+## V2.3.5
+
+Record added on 2026-12-09. Source: [official release notes](https://github.com/zerone-agents/zerone-app/releases/tag/v2.3.5). This is the GitHub backfill date; the record has no attached installers.
+
+1. Fix sessions that still appear to be running after an application restart by detecting stale execution processes and leases, while preserving existing history and pending write records.
+2. After a stream interruption or lease expiration, allow the same session to continue once the executor is confirmed to have stopped. Correctly identify truncated results, align Chinese and English messages for live and historical errors, and restore diagnostic access for applicable errors.
+3. Keep automatic compaction notices in the same reply's timeline and save manual `/compact` commands to history. Clear outdated context usage after compaction and improve display consistency when reopening, paginating, or forking sessions.
+4. Clarify that subagents cannot use `TodoWrite`, preventing invalid tool calls prompted by inherited instructions or Skills.
+5. Upgrade the SDK to 4.2.8.
+
+Session recovery does not guarantee restoration of the last uncommitted fragments and does not automatically replay an old write journal over newer history.
+
+## V2.3.4
+
+Record added on 2026-12-09. Source: [official release notes](https://github.com/zerone-agents/zerone-app/releases/tag/v2.3.4). This is the GitHub backfill date; the record has no attached installers.
+
+1. Restore the ` (Fork)` marker for newly forked sessions so conversation branches are easier to identify.
+2. Save end-of-reply context usage with the final assistant message and retain it when reloading history, preventing usage from resetting to zero after a turn ends.
+3. Upgrade the SDK to 4.2.6.
 
 ## V2.3.3
 
