@@ -145,6 +145,14 @@
       "destination": "/zh/app/changelog"
     },
     {
+      "source": "/app/service-agreement",
+      "destination": "/zh/app/service-agreement"
+    },
+    {
+      "source": "/app/privacy-policy",
+      "destination": "/zh/app/privacy-policy"
+    },
+    {
       "source": "/hub/introduction",
       "destination": "/zh/hub/introduction"
     },
@@ -391,7 +399,9 @@
                 "pages": [
                   "zh/app/capabilities",
                   "zh/app/use-cases",
-                  "zh/app/changelog"
+                  "zh/app/changelog",
+                  "zh/app/service-agreement",
+                  "zh/app/privacy-policy"
                 ]
               }
             ]
@@ -591,7 +601,9 @@
                 "pages": [
                   "en/app/capabilities",
                   "en/app/use-cases",
-                  "en/app/changelog"
+                  "en/app/changelog",
+                  "en/app/service-agreement",
+                  "en/app/privacy-policy"
                 ]
               }
             ]

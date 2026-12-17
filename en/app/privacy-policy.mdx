@@ -1,0 +1,48 @@
+---
+title: "Privacy Policy"
+description: "Learn what stays on your device, what may reach a model, Hub, or third party, and how to manage your data."
+---
+
+<Warning>
+  This draft is for review and is not in effect. The entity responsible for processing personal information, its contact details, the effective date, and the items listed below remain to be confirmed.
+</Warning>
+
+This policy describes how the Zerone App desktop client and its supporting services handle personal information. Where your data goes depends on the features you use, the providers you select, and how your team deploys the app. If you use an organization account, also review your organization's privacy notice.
+
+**Files stored locally can still contribute to online requests.** For example, when you ask an Agent to summarize a report, the file can stay on your computer while the model receives its name, path, and the content a tool reads from it. Check the model, tools, and permissions before working with sensitive material.
+
+## Records on your device
+
+- **Account and settings.** The client stores sign-in state and service settings to restore your session and connect to your chosen services. Protect your device and service credentials.
+- **Conversations and workspaces.** The client may store conversations, tool records, workspace paths, attachment copies, and memory files locally so you can resume tasks, search history, and use context.
+- **Diagnostic logs.** To help troubleshoot problems, the client records events, errors, and stack traces locally and rotates logs by file size. It masks some credentials. Check logs for personal or business information before sharing them.
+
+## Data that may leave your device
+
+### Sign-in and updates
+
+The client contacts an identity service to sign you in or refresh your session. Depending on the deployment, the service may return an account ID, display name, email address, organization, roles, and permissions to identify you and control access. After sign-in, the client may also retrieve available model settings from Hub.
+
+Builds with updates enabled periodically contact an update server to check for and download applicable releases. The server can receive connection details such as your IP address when handling requests.
+
+### Model requests and memory processing
+
+The client sends the prompts, conversation context, images, file excerpts, or tool results needed for a task to your configured [model provider](/en/app/models). Switching providers changes who receives subsequent requests.
+
+**Background tasks can call a model even when you have not sent a new message.** Conversation summaries and memory processing may use recent messages, existing memories, and workspace paths. Check the model in your memory settings. If you have not selected one there, the app may use the default model.
+
+### Tools and messaging channels
+
+Tools can send parameters and related content to the services they connect to. When you enable a [messaging channel](/en/app/channels), the platform processes incoming and outgoing messages, conversation identifiers, and supported attachments. Check who can see a message before sending it, especially in group chats. Scheduled tasks can also call these services while you are away.
+
+## Managing your information
+
+You can review model and tool settings, disconnect messaging channels, and export conversations you want to keep. Archived conversations can be restored. After deleting a conversation, check separately for saved memories, exports, workspace files, and copies held by third parties.
+
+Under applicable law, you may ask to access, copy, correct, complete, or delete your personal information. Where applicable, you may also withdraw consent, restrict processing, or request account closure. For an organization deployment, ask your administrator who handles requests. Do not include passwords, access keys, or entire private conversations in a request.
+
+## Items to confirm before publication
+
+The final policy needs to identify the basis for each use, actual recipients, storage locations, retention periods, and deletion rules. It also needs to address any international transfers, use for model training, and processing of minors' information, and provide channels for rights requests, complaints, and policy change notices.
+
+See the [Service Agreement](/en/app/service-agreement) for account responsibilities and how you authorize actions.
