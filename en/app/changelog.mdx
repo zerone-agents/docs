@@ -1,9 +1,24 @@
 ---
 title: "Changelog"
-description: "Feature updates and fixes from V1.0.1 to V2.3.5."
+description: "Feature updates and fixes from V1.0.1 to V2.4.0."
 ---
 
 These release notes cover feature updates and fixes and preserve the original manual's historical record. Descriptions of older versions do not define current behavior. Follow the relevant guides for current configuration and usage.
+
+## V2.4.0
+
+The [official release notes](https://github.com/zerone-agents/zerone-app/releases/tag/v2.4.0) were backfilled on GitHub on 2026-12-17 (UTC+8). No installers were attached.
+
+**Once the database schema is upgraded to `1008`, older versions of the App cannot open that database.**
+
+1. Open multiple files in **workspace tabs** in the right pane. Each tab keeps its own preview and editing state. Returning to a session restores its layout, and the App prompts you before leaving a tab with unsaved changes. The workspace also provides a shared Git panel and access to memory files. The Browser tab cannot load web pages yet.
+2. The new **interactive terminal** is resizable. Switching tabs keeps terminal processes running and preserves their output.
+3. **Export a session** as JSON or Markdown to include the current branch’s saved, visible history across all pages. The export includes any original text the SDK still retains from before compaction, tool records, and attachment references. It excludes unsaved streaming content and the attachment files themselves.
+4. **Relaxed mode** runs routine operations automatically and asks for confirmation as needed when it detects sensitive files or dangerous commands. The App and messaging channels now use the same approval flow and default language.
+5. **Automatic compaction failures** stay on the timeline of the corresponding reply. You can still roll back a conversation, but the workspace no longer creates snapshots for file rollback.
+6. The default theme has changed. This version also fixes sign-in and session initialization in macOS development builds.
+
+The macOS notarization fix in [PR #254](https://github.com/zerone-agents/zerone-app/pull/254) came later and is not included in the `v2.4.0` source tag.
 
 ## V2.3.5
 
