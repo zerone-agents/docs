@@ -1,0 +1,31 @@
+Zerone Docs licensing
+
+Copyright (c) 2026 Zerone Docs contributors
+
+Original documentation text in zh/, en/, snippets/, README.md and
+CONTRIBUTING.md is licensed under Creative Commons Attribution 4.0
+International (CC BY 4.0), except for the materials listed below.
+https://creativecommons.org/licenses/by/4.0/legalcode
+
+When reusing the text, credit Zerone Docs and its contributors, link to
+https://docs.zerone.run/ and the license, and indicate changes.
+
+Site code in scripts/, language-switch.js, style.css, original code samples,
+and the site's configuration and workflows are licensed under the MIT
+License. See LICENSES/MIT.txt.
+
+Exceptions
+
+- The Zerone name, logos, trademarks and product screenshots are excluded
+  from these grants. No trademark rights are granted.
+- The App Service Agreement and Privacy Policy in both languages are
+  excluded from these grants. See the published terms for the service.
+- Material adapted from other repositories retains its original terms.
+  The Hub, Runtime and SDK references in zh/ and en/ include excerpts
+  reorganized, translated and edited for this site. See the upstream
+  license notices in LICENSES/agent-hub.txt, LICENSES/agent-runtime.txt
+  and LICENSES/agent-sdk.txt respectively.
+- Phosphor icons retain their copyright and MIT license in
+  images/icons/LICENSE.txt.
+- No rights to the underlying products or other third-party materials
+  are granted by the documentation licenses.
