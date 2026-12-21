@@ -1,6 +1,6 @@
 # Issue Tracker: GitHub
 
-Issues and implementation specifications for this repository live in GitHub Issues at `zerone-agents/docs`. Use the GitHub CLI for issue operations.
+Track work and implementation specifications in this repository’s GitHub Issues. Run GitHub CLI commands from the documentation checkout.
 
 ## Read work
 
@@ -8,7 +8,6 @@ Before implementing or reviewing an Issue, fetch its body, comments, labels, sta
 
 ```bash
 gh issue view <number> \
-  --repo zerone-agents/docs \
   --comments \
   --json number,title,body,state,url,labels,comments
 ```
@@ -19,7 +18,6 @@ Treat the Issue body and maintainer comments as the specification. Resolve contr
 
 ```bash
 gh issue list \
-  --repo zerone-agents/docs \
   --state open \
   --json number,title,url,labels
 ```
@@ -41,7 +39,6 @@ Use `--body-file` for substantial specifications:
 
 ```bash
 gh issue create \
-  --repo zerone-agents/docs \
   --title "<type(scope): outcome>" \
   --body-file <path>
 ```
