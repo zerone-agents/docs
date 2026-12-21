@@ -1,9 +1,22 @@
 ---
 title: "Changelog"
-description: "Feature updates and fixes from V1.0.1 to V2.4.0."
+description: "Feature updates and fixes from V1.0.1 to V2.4.1."
 ---
 
 These release notes cover feature updates and fixes and preserve the original manual's historical record. Descriptions of older versions do not define current behavior. Follow the relevant guides for current configuration and usage.
+
+## V2.4.1
+
+The [official release](https://github.com/zerone-agents/zerone-app/releases/tag/v2.4.1) was published on 2026-12-21 (UTC+8). It includes source code only. No installers were attached.
+
+**Back up your local data before upgrading.** Once the database schema moves from `1008` to `1009`, older versions of the App cannot open the upgraded database directly.
+
+1. The App no longer syncs conversations to Hub. Upgrading clears the upload queue and sync settings while preserving local chat history and the import status of older conversations. Copies already uploaded to Hub remain there.
+2. Each MCP server can use the SDK default, load tools on demand, or load them directly.
+3. Switching to an existing conversation focuses the input field. New chats no longer steal focus when they finish loading. User message bubbles have updated colors in the default theme.
+4. Conversations fade back in when you exit full-screen workspace mode. The to-do popover now handles focus and dismissal correctly. Drag empty areas of the sign-in page or workspace tab bar to move the window.
+5. Terminal colors and file icons are clearer, and the bottom command line is no longer clipped. Links to the documentation, Service Agreement, and Privacy Policy in **Settings → About** now follow the interface language.
+6. The App now uses Electron 45.7.0, updates launch-at-login support on macOS and Windows, and enables hardened runtime signing for the macOS terminal helper `spawn-helper`.
 
 ## V2.4.0
 
