@@ -42,3 +42,11 @@ fix(hub): correct deployment command
 ```
 
 Keep commits focused. In the pull request, link the governing Issue, summarize reader-visible changes, and list the validation performed. Include screenshots for visual or navigation changes.
+
+## Licensing and privacy
+
+Submit only material you can share under the [applicable licenses](LICENSE).
+Identify adapted material and retain upstream notices. Crop or redact screenshots
+before committing them. Check for account names, credentials, private addresses
+and customer information. Files excluded from Mintlify can still be read on
+GitHub, including earlier revisions.

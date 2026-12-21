@@ -4,7 +4,7 @@ Verified on 2026-09-24. This record is internal and excluded by `.mintignore`.
 
 ## Source snapshots
 
-- Specification: https://github.com/zerone-agents/instructions/issues/11 (baseline updated before implementation).
+- Specification: https://github.com/zerone-agents/docs/issues/11 (baseline updated before implementation).
 - Runtime: `zerone-agents/agent-runtime`, tag `runtime-v2.8.2`, commit `51cf183c56b0e0b493c70ab37f783f667a331ce0`.
 - SDK: `@zerone-agent/agent-sdk@3.3.1`, resolved by that Runtime release's lockfile (manifest range `^3.3.1`). Published package types inspected, rather than a fresh range resolution.
 - SDK tarball integrity: `sha512-QYYY7h3w7svuJO+98kDNME6Qu4/HGV8a3vAuVryeyAH/1T2C6shPVR/o/Ysxz3wMN291DebQuOo61z+AAS54GA==`.

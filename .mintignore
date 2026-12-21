@@ -1,5 +1,6 @@
-# Internal agent instructions and approved implementation specifications are
-# tracked in Git but must never be published as Mintlify content.
+# Repository-only material is public on GitHub but excluded from Mintlify.
+LICENSE
+LICENSES/**
 AGENTS.md
 README.md
 CONTRIBUTING.md
