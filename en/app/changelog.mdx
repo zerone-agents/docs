@@ -1,9 +1,27 @@
 ---
 title: "Changelog"
-description: "Feature updates and fixes from V1.0.1 to V2.4.2."
+description: "Feature updates and fixes from V1.0.1 to V2.5.0."
 ---
 
 These release notes cover feature updates and fixes and preserve the original manual's historical record. Descriptions of older versions do not define current behavior. Follow the relevant guides for current configuration and usage.
+
+## V2.5.0
+
+The [official release](https://github.com/zerone-agents/zerone-app/releases/tag/v2.5.0) was published on 2026-12-28 (UTC+8). It includes source code only. No installers are attached.
+
+[Compared with V2.4.3](https://github.com/zerone-agents/zerone-app/compare/v2.4.3...v2.5.0), only the version number changed. If you’re upgrading from V2.4.2 or earlier, review the features and migration notes below.
+
+## V2.4.3
+
+The [official release](https://github.com/zerone-agents/zerone-app/releases/tag/v2.4.3) was published on 2026-12-28 (UTC+8). It includes source code only. No installers are attached.
+
+1. Browse multiple web pages in tabs in the right workspace panel. **Changes** shows more commit history. This release also improves workspace zoom, the title bar on narrow screens, and Markdown previews.
+2. If a conversation stops unexpectedly, you can manually recover unsaved instructions. The app won’t resend them automatically. Opening a conversation clears all queued notifications for it.
+3. While a response is streaming, pressing Enter steers the current task by default. To queue a message without steering, press Ctrl+Enter (Cmd+Enter on macOS). Turn off automatic steering in **Settings → General** to steer manually from the queue.
+4. The chat interface drops the default model label and simplifies the permission button and the switch to permissive mode.
+5. The app checks for newly discovered user Skills before each request. Deleting a local skill moves its files to the Trash or Recycle Bin. Uninstalling a managed skill preserves user files.
+
+**Before migrating legacy Skills**, preview the migration and check which packages it will copy. Migration runs only when explicitly requested. The app backs up the relevant database tables and copies verified packages into managed storage.
 
 ## V2.4.2
 
