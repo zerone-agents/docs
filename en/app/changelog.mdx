@@ -1,9 +1,27 @@
 ---
 title: "Changelog"
-description: "Feature updates and fixes from V1.0.1 to V2.5.0."
+description: "Feature updates and fixes from V1.0.1 to V2.5.3."
 ---
 
 These release notes cover feature updates and fixes and preserve the original manual's historical record. Descriptions of older versions do not define current behavior. Follow the relevant guides for current configuration and usage.
+
+## V2.5.3
+
+The [official release](https://github.com/zerone-agents/zerone-app/releases/tag/v2.5.3) was published on 2026-12-31 (UTC+8). No installers are attached to the GitHub release.
+
+1. The desktop app allows more time to sync the current account at startup and retries a limited number of times. If scheduled tasks fail to load, the page explains the error in more detail. Select **Retry** to sync the account again and reload tasks.
+2. Messages with no searchable text no longer trigger a full search index rebuild on every startup. A second rebuild can no longer start while one is in progress.
+
+## V2.5.2
+
+The [official release](https://github.com/zerone-agents/zerone-app/releases/tag/v2.5.2) was published on 2026-12-31 (UTC+8). No installers are attached to the GitHub release.
+
+**Back up local conversations before upgrading.** This release changes the session storage schema and fixes an issue that could block the upgrade on Windows.
+
+1. When you quit, the app no longer asks which tasks to resume. Eligible tasks resume automatically at the next launch. Tasks you canceled and tasks waiting for permission or an answer won’t resume automatically. If a conversation offers a continue button, you can resume the interrupted task manually.
+2. Scheduled tasks created in chat run in the original conversation. If it’s busy, they wait for the current turn to finish. Multiple missed runs of the same task become one catch-up run. The task center shows tasks and history for the current account.
+3. The standalone Skills page has been removed. Only expert skills can be turned on or off per agent. Other skills no longer honor previous per-agent settings that disabled them. Review available skills after upgrading.
+4. The to-do list stays above the input box. A ringing bell on the left marks conversations that need attention. The sidebar displays a warning when **Auto-approve All Actions** is on.
 
 ## V2.5.0
 
